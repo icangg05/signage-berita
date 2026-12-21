@@ -1,0 +1,88 @@
+@import 'tailwindcss' source(none);
+
+@source '../views/layouts';
+@source '../views/livewire/admin';
+@source '../views/components/admin';
+
+@font-face {
+  font-family: 'Exo 2';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/exo-2/exo-2-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Exo 2';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/exo-2/exo-2-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Keluarga warna Pemkot yang sama dengan layar: pita navy, kertas krem, biru aksi untuk tindakan. */
+@theme {
+  --font-sans: 'Exo 2', ui-sans-serif, system-ui, sans-serif;
+
+  --color-kota: #173454;
+  --color-kota-tekan: #10263f;
+  --color-aksi: #1a5590;
+  --color-aksi-terang: oklch(0.8 0.085 251);
+  --color-sorot: #ffd447;
+  --color-krem: #f5f1e8;
+  --color-krem-tua: #e9e2d3;
+  --color-garis: #d9d0bf;
+  --color-tinta: #16212e;
+  --color-redup: #586373;
+  --color-berhasil: #1d6b45;
+  --color-berhasil-latar: #e3f1e8;
+  --color-gagal: #a4261d;
+  --color-gagal-latar: #fbe7e4;
+
+  --radius-sudut: 3px;
+}
+
+@layer components {
+  .kartu {
+    @apply rounded-sudut border border-garis bg-white;
+  }
+
+  .isian {
+    @apply block w-full rounded-sudut border border-garis bg-white px-3 py-2 text-tinta tabular-nums;
+    @apply focus:border-aksi focus:outline-2 focus:outline-offset-0 focus:outline-aksi/25;
+  }
+
+  .isian[aria-invalid='true'] {
+    @apply border-gagal;
+  }
+
+  .tombol {
+    @apply inline-flex items-center justify-center gap-2 rounded-sudut bg-aksi px-4 py-2 font-semibold text-white;
+    @apply hover:bg-kota focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aksi;
+    @apply disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .tombol-kedua {
+    @apply inline-flex items-center justify-center gap-2 rounded-sudut border border-garis bg-white px-4 py-2 font-semibold text-kota;
+    @apply hover:border-kota focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aksi;
+    @apply disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .pesan-galat {
+    @apply mt-1.5 text-sm font-medium text-gagal;
+  }
+
+  .bantuan {
+    @apply mt-1.5 text-sm text-redup;
+  }
+}
+
+[x-cloak] {
+  display: none !important;
+}

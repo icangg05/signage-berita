@@ -1,0 +1,860 @@
+@import 'tailwindcss' source(none);
+
+@source '../views/layar.blade.php';
+@source '../js/layar.js';
+
+/* Exo 2 di-host sendiri (font variabel 100-900), sama dengan kendarikota.go.id dan berita.kendarikota.go.id. */
+@font-face {
+  font-family: 'Exo 2';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/exo-2/exo-2-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Exo 2';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/exo-2/exo-2-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+  Keluarga warna situs Pemkot (kdi-kendarikota, kdi-beritakota): navy `kota` hanya untuk pita (kepala, kaki),
+  dasar layar navy yang lebih dalam supaya bezel dan beda kecerahan antarpanel tidak terlihat dan wall tidak
+  menyilaukan ruangan, kuning `sorot` hanya untuk sinyal.
+*/
+@theme {
+  --font-sans: 'Exo 2', ui-sans-serif, system-ui, sans-serif;
+
+  --color-kota: #173454;
+  --color-kota-tekan: #10263f;
+  --color-dasar: #0b1c2f;
+  --color-aksi: #1a5590;
+  --color-aksi-terang: oklch(0.8 0.085 251);
+  --color-sorot: #ffd447;
+  --color-tinta: oklch(0.965 0.008 250);
+  --color-tinta-isi: oklch(0.93 0.014 250);
+}
+
+/*
+  Kisi panel. --kolom dan --baris adalah susunan panel video wall (dari admin). Satu panel tingginya 8 baris
+  teks (--L), jadi garis bezel horizontal selalu jatuh di sela baris. Semua ukuran di layar ini turunan --L.
+*/
+.panggung {
+  --L: calc(100vh / (8 * var(--baris, 3)));
+  --kepala: var(--L);
+  --kaki: var(--L);
+  --panel-w: calc(100vw / var(--kolom, 4));
+  --foto-w: calc(var(--panel-w) * var(--kolom-foto, 2));
+  --teks-w: calc(100vw - var(--foto-w));
+  --tepi: calc(var(--L) * 0.9);
+  --baris-panel: calc(var(--L) * 8);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-dasar);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  cursor: default;
+  user-select: none;
+}
+
+/* Kursor hanya tampil selama mouse dipakai; layar.js memasang kelas ini setelah beberapa detik diam. */
+.panggung.kursor-sembunyi,
+.panggung.kursor-sembunyi * {
+  cursor: none;
+}
+
+html,
+body {
+  background: var(--color-dasar);
+  overflow: hidden;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+/* ---------- Pita kepala ---------- */
+
+.kepala {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--kepala);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--tepi);
+  background: var(--color-kota);
+  box-shadow: 0 calc(var(--L) * 0.08) calc(var(--L) * 0.5) rgb(0 0 0 / 0.35);
+  z-index: 20;
+  view-transition-name: kepala;
+}
+
+.kepala .merek {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--L) * 0.4);
+}
+
+.kepala .lambang {
+  height: calc(var(--L) * 0.78);
+  width: auto;
+}
+
+.kepala .nama {
+  font-size: calc(var(--L) * 0.52);
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.kepala .instansi {
+  font-size: calc(var(--L) * 0.4);
+  font-weight: 500;
+  color: var(--color-aksi-terang);
+  line-height: 1;
+  padding-inline-start: calc(var(--L) * 0.4);
+  border-inline-start: 1px solid rgb(255 255 255 / 0.28);
+}
+
+.kepala .waktu {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--L) * 0.35);
+  line-height: 1;
+}
+
+.kepala .tanggal {
+  font-size: calc(var(--L) * 0.42);
+  font-weight: 500;
+  color: var(--color-aksi-terang);
+}
+
+.kepala .jam {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: calc(var(--L) * 0.6);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/*
+  Jam berdetik: tiap angka di slotnya sendiri, angka lama dan baru menumpuk di sel grid yang sama.
+  Masker vertikal membuat angka muncul dan hilang di tepi slot seperti jendela penghitung mekanis.
+*/
+.kepala .jam .slot {
+  display: inline-grid;
+  padding-block: 0.28em;
+  margin-block: -0.28em;
+  mask-image: linear-gradient(to bottom, transparent, #000 0.24em, #000 calc(100% - 0.24em), transparent);
+  mask-repeat: no-repeat;
+}
+
+.kepala .jam .angka {
+  grid-area: 1 / 1;
+}
+
+.kepala .jam .pemisah {
+  padding-inline: 0.03em;
+}
+
+.kepala .jam .detik {
+  color: var(--color-aksi-terang);
+}
+
+.kepala .zona {
+  font-size: calc(var(--L) * 0.36);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-aksi-terang);
+}
+
+/* ---------- Media (kiri): poster saat sampul, foto dokumentasi saat baca ---------- */
+
+.media {
+  position: absolute;
+  left: 0;
+  top: var(--kepala);
+  width: var(--foto-w);
+  bottom: var(--kaki);
+  overflow: hidden;
+  background: var(--color-kota-tekan);
+  view-transition-name: media;
+}
+
+.media .latar {
+  position: absolute;
+  inset: 0;
+  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.media .latar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.05) brightness(0.5);
+  transform: scale(1.04);
+}
+
+/* Duotone navy: foto abu-abu diwarnai hue `kota`, lalu digelapkan ke arah dasar layar. */
+.media .latar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-kota);
+  mix-blend-mode: color;
+}
+
+.media .latar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse at center, transparent 35%, rgb(11 28 47 / 0.7) 100%);
+}
+
+.media .poster {
+  position: absolute;
+  inset: calc(var(--L) * 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.media .poster img {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 3px;
+  box-shadow: 0 calc(var(--L) * 0.35) calc(var(--L) * 1.4) calc(var(--L) * -0.15) rgb(0 0 0 / 0.6);
+}
+
+.media .foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.media .foto.aktif {
+  opacity: 1;
+}
+
+.media .cadangan {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 34%;
+  transform: translate(-50%, -50%);
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+
+/* ---------- Naskah (kanan) ---------- */
+
+.kepala-berita {
+  position: absolute;
+  left: calc(var(--foto-w) + var(--tepi));
+  right: var(--tepi);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--L) * 0.35);
+}
+
+/* Saat sampul: meta di dasar baris panel 1, judul tepat mulai di baris panel 2 (8L). */
+.fase-sampul .kepala-berita {
+  top: calc(var(--baris-panel) - var(--L) * 1.5);
+  gap: calc(var(--L) * 0.5);
+}
+
+/* Saat baca: meta dan judul rata bawah di baris panel 1, berhenti setengah baris di atas bezel. */
+.fase-baca .kepala-berita {
+  top: calc(var(--kepala) + var(--L) * 0.4);
+  height: calc(var(--baris-panel) - var(--kepala) - var(--L) * 0.9);
+  justify-content: flex-end;
+  gap: calc(var(--L) * 0.3);
+}
+
+.meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: calc(var(--L) * 0.32);
+  height: var(--L);
+  font-size: calc(var(--L) * 0.42);
+  font-weight: 600;
+  color: var(--color-aksi-terang);
+  white-space: nowrap;
+  view-transition-name: meta;
+}
+
+.meta .baru {
+  padding: calc(var(--L) * 0.1) calc(var(--L) * 0.26);
+  border-radius: 3px;
+  background: var(--color-sorot);
+  color: var(--color-kota-tekan);
+  font-size: calc(var(--L) * 0.36);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.meta .urutan {
+  color: var(--color-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta .titik {
+  width: calc(var(--L) * 0.12);
+  height: calc(var(--L) * 0.12);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.judul {
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+  font-size: calc(var(--L) * var(--judul-ukuran, 1.5));
+  line-height: calc(var(--L) * var(--judul-baris, 1.75));
+  font-weight: 750;
+  letter-spacing: -0.012em;
+  color: var(--color-tinta);
+  text-wrap: balance;
+  view-transition-name: judul;
+}
+
+.judul.terpotong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--judul-maks-baris, 4);
+}
+
+.fase-sampul .judul {
+  max-height: calc(var(--L) * var(--judul-sampul-maks, 8));
+}
+
+.fase-baca .judul {
+  max-height: calc(var(--baris-panel) - var(--kepala) - var(--L) * 2.2);
+}
+
+/* Dek: kalimat pembuka di baris panel 3 selama sampul. */
+.dek {
+  position: absolute;
+  left: calc(var(--foto-w) + var(--tepi));
+  right: var(--tepi);
+  top: calc(var(--baris-panel) * 2 + var(--L) * 0.5);
+  margin: 0;
+  font-size: calc(var(--L) * 0.82);
+  line-height: calc(var(--L) * 1.25);
+  font-weight: 450;
+  color: var(--color-aksi-terang);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--dek-baris, 4);
+  overflow: hidden;
+  transition: opacity 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fase-baca .dek {
+  opacity: 0;
+  transition-duration: 300ms;
+}
+
+/*
+  Isi berita: satu kolom selebar area teks yang bergulir pelan dari atas ke bawah (layar.js, Web Animations).
+  Jendela mulai sedikit di bawah judul. Tepi atas dan bawah memudar, jadi baris yang naik larut sebelum
+  sampai ke judul dan baris berikutnya muncul pelan dari atas pita kaki. Padding seukuran pudaran membuat
+  baris pertama dan terakhir tetap utuh saat gulir diam.
+*/
+.jendela-isi {
+  --pudar-atas: calc(var(--L) * 0.9);
+  --pudar-bawah: calc(var(--L) * 1.6);
+
+  position: absolute;
+  left: calc(var(--foto-w) + var(--tepi));
+  right: var(--tepi);
+  top: calc(var(--baris-panel) - var(--L) * 0.3);
+  bottom: var(--kaki);
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--pudar-atas),
+    #000 calc(100% - var(--pudar-bawah)),
+    transparent
+  );
+}
+
+/*
+  Saat kembali ke sampul isi langsung disembunyikan; perpindahan berita sudah dilarutkan View Transition.
+  Di fase baca jendela langsung tampil: layar.js memunculkan baris-barisnya satu per satu sejak judul mulai naik.
+*/
+.fase-sampul .jendela-isi {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+/* Kata pada baris yang sedang muncul; posisi relatif supaya bisa naik sedikit tanpa mengubah alur baris. */
+.isi .kata {
+  position: relative;
+}
+
+.isi {
+  padding-block: var(--pudar-atas) var(--pudar-bawah);
+  font-size: calc(var(--L) * 0.8);
+  line-height: calc(var(--L) * 4 / 3);
+  font-weight: 450;
+  color: var(--color-tinta-isi);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.isi > * {
+  margin: 0;
+}
+
+.isi p + p {
+  text-indent: 1.6em;
+}
+
+.isi h2,
+.isi h3,
+.isi h4 {
+  margin-top: calc(var(--L) * 4 / 3);
+  font-size: calc(var(--L) * 0.88);
+  line-height: calc(var(--L) * 4 / 3);
+  font-weight: 700;
+  color: var(--color-tinta);
+}
+
+.isi > :first-child {
+  margin-top: 0;
+}
+
+.isi ul,
+.isi ol {
+  padding-inline-start: 1.2em;
+}
+
+.isi ul {
+  list-style: square;
+}
+
+.isi ol {
+  list-style: decimal;
+}
+
+.isi li::marker {
+  color: var(--color-aksi-terang);
+}
+
+.isi blockquote {
+  padding-inline-start: 1.6em;
+  color: var(--color-aksi-terang);
+}
+
+.isi strong {
+  font-weight: 700;
+  color: var(--color-tinta);
+}
+
+/* ---------- Pita kaki ---------- */
+
+.kaki {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--kaki);
+  display: grid;
+  grid-template-columns: var(--foto-w) 1fr;
+  background: var(--color-kota);
+  z-index: 20;
+}
+
+.kaki .berikutnya {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--L) * 0.35);
+  min-width: 0;
+  padding-inline: var(--tepi);
+}
+
+.kaki .label {
+  flex: none;
+  font-size: calc(var(--L) * 0.34);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-aksi-terang);
+}
+
+.kaki .judul-berikut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--L) * 0.46);
+  font-weight: 600;
+}
+
+.kaki .kemajuan {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--L) * 0.4);
+  padding-inline: var(--tepi);
+}
+
+.kaki .segmen-daftar {
+  display: flex;
+  flex: 1;
+  gap: calc(var(--L) * 0.14);
+}
+
+.kaki .segmen {
+  flex: 1;
+  height: calc(var(--L) * 0.12);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+
+.kaki .segmen.sampul {
+  flex: 0.5;
+}
+
+.kaki .segmen .isi-segmen {
+  height: 100%;
+  background: var(--color-sorot);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kaki .segmen.berjalan .isi-segmen {
+  animation: isi-segmen var(--durasi, 10s) linear forwards;
+}
+
+.jeda .kaki .segmen.berjalan .isi-segmen {
+  animation-play-state: paused;
+}
+
+@keyframes isi-segmen {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.kaki .segmen.selesai .isi-segmen {
+  transform: scaleX(1);
+  background: rgb(255 255 255 / 0.55);
+}
+
+.kaki .keterangan {
+  flex: none;
+  font-size: calc(var(--L) * 0.38);
+  font-weight: 600;
+  color: var(--color-aksi-terang);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kaki .keterangan b {
+  color: var(--color-tinta);
+  font-weight: 700;
+}
+
+/* ---------- Keadaan kosong ---------- */
+
+.kosong {
+  position: absolute;
+  inset: var(--kepala) 0 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--L) * 0.6);
+  text-align: center;
+}
+
+.kosong img {
+  height: calc(var(--L) * 3.2);
+}
+
+.kosong h1 {
+  margin: 0;
+  font-size: calc(var(--L) * 1.1);
+  font-weight: 750;
+}
+
+.kosong p {
+  margin: 0;
+  max-width: 40ch;
+  font-size: calc(var(--L) * 0.55);
+  line-height: 1.45;
+  color: var(--color-aksi-terang);
+}
+
+.kosong .garis-tunggu {
+  width: calc(var(--L) * 6);
+  height: calc(var(--L) * 0.1);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.15);
+  overflow: hidden;
+}
+
+.kosong .garis-tunggu::after {
+  content: '';
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--color-sorot);
+  animation: tunggu 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes tunggu {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+/* ---------- Kalibrasi panel ---------- */
+
+.kalibrasi {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.kalibrasi .garis-v,
+.kalibrasi .garis-h {
+  position: absolute;
+  background: var(--color-sorot);
+}
+
+.kalibrasi .garis-v {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.kalibrasi .garis-h {
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.kalibrasi .label-panel {
+  position: absolute;
+  padding: calc(var(--L) * 0.1) calc(var(--L) * 0.22);
+  background: var(--color-sorot);
+  color: var(--color-kota-tekan);
+  font-size: calc(var(--L) * 0.34);
+  font-weight: 700;
+  border-radius: 0 0 3px 0;
+}
+
+.kalibrasi svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.kalibrasi .petunjuk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--kaki) + var(--L) * 0.6);
+  transform: translateX(-50%);
+  max-width: 60vw;
+  padding: calc(var(--L) * 0.25) calc(var(--L) * 0.45);
+  border-radius: 3px;
+  background: rgb(11 28 47 / 0.9);
+  border: 1px solid var(--color-sorot);
+  font-size: calc(var(--L) * 0.42);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* ---------- Transisi tampilan ---------- */
+
+/*
+  Gerak khas: judul turun ukuran dan naik ke baris panel 1. Kelompok (posisi, tinggi) dianimasikan peramban;
+  gambar lama mengecil dan memudar, gambar baru mulai dari ukuran lama, sehingga huruf tampak menyusut di tempat.
+  --skala-judul = ukuran baca / ukuran sampul, diisi layar.js sebelum gambar baru diambil.
+*/
+::view-transition-group(judul),
+::view-transition-group(meta) {
+  animation-duration: 1000ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(judul) {
+  transform-origin: left top;
+  mix-blend-mode: plus-lighter;
+  animation: judul-lama 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::view-transition-new(judul) {
+  transform-origin: left top;
+  mix-blend-mode: plus-lighter;
+  animation: judul-baru 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes judul-lama {
+  to {
+    opacity: 0;
+    transform: scale(var(--skala-judul, 1));
+  }
+}
+
+@keyframes judul-baru {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 / var(--skala-judul, 1)));
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+  Pita kepala punya lapisan transisi sendiri di atas media, jadi bayangannya tidak tertutup foto lalu muncul
+  mendadak di akhir transisi. Isinya tidak berubah, jadi yang ditampilkan hanya versi hidupnya (jam tetap berdetik).
+*/
+::view-transition-old(kepala) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(kepala) {
+  animation: none;
+}
+
+/* Saat berganti berita, judul dan meta lama tidak "terbang" ke judul baru: semuanya larut bersama. */
+.vt-polos .judul,
+.vt-polos .meta,
+.vt-polos .media {
+  view-transition-name: none;
+}
+
+/* ---------- Layar tegak (ponsel, monitor diputar): bukan target utama, cukup terbaca ---------- */
+
+.panggung.tegak {
+  --L: min(calc(100vh / 24), calc(100vw / 13));
+  --tinggi-media: 34vh;
+}
+
+.tegak .kepala .instansi,
+.tegak .kepala .tanggal,
+.tegak .kaki .berikutnya,
+.tegak .kaki .keterangan {
+  display: none;
+}
+
+.tegak .kaki {
+  grid-template-columns: 1fr;
+}
+
+.tegak .media {
+  width: 100%;
+  bottom: auto;
+  height: var(--tinggi-media);
+}
+
+.tegak article {
+  position: absolute;
+  inset: calc(var(--kepala) + var(--tinggi-media)) 0 var(--kaki) 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--L) * 0.5);
+  padding: calc(var(--L) * 0.6) var(--tepi);
+}
+
+.tegak .kepala-berita,
+.tegak .dek,
+.tegak .jendela-isi {
+  position: relative;
+  inset: auto;
+  height: auto;
+}
+
+.tegak .kepala-berita {
+  justify-content: flex-start;
+}
+
+.tegak .meta {
+  flex-wrap: wrap;
+  height: auto;
+  row-gap: calc(var(--L) * 0.2);
+}
+
+.tegak.fase-sampul .judul {
+  max-height: calc(var(--L) * 8);
+}
+
+.tegak.fase-baca .judul {
+  max-height: calc(var(--L) * 4.4);
+}
+
+.tegak.fase-baca .dek {
+  display: none;
+}
+
+.tegak .jendela-isi {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.tegak .isi {
+  font-size: calc(var(--L) * 0.7);
+  line-height: calc(var(--L) * 1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .media .foto,
+  .media .poster,
+  .media .latar,
+  .dek {
+    transition: none;
+  }
+
+  /* Tanpa perpindahan: isi tetap menyusul judul, cukup dengan pudar. */
+  .jendela-isi {
+    transition: opacity 600ms ease 300ms;
+  }
+}

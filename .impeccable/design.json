@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T18:10:36+00:00",
+  "title": "Design System: Berita Kota Kendari · Layar Command Center",
+  "extensions": {
+    "colorMeta": {
+      "dasar-malam": {
+        "role": "neutral",
+        "displayName": "Dasar Malam",
+        "canonical": "#0b1c2f",
+        "purpose": "Seluruh permukaan layar di luar pita.",
+        "tonalRamp": [
+          "oklch(0.15 0.025 253)",
+          "oklch(0.26 0.030 253)",
+          "oklch(0.38 0.036 253)",
+          "oklch(0.49 0.041 253)",
+          "oklch(0.61 0.041 253)",
+          "oklch(0.72 0.036 253)",
+          "oklch(0.84 0.030 253)",
+          "oklch(0.95 0.025 253)"
+        ]
+      },
+      "navy-kota": {
+        "role": "primary",
+        "displayName": "Navy Kota",
+        "canonical": "#173454",
+        "purpose": "Hanya pita kepala dan kaki.",
+        "tonalRamp": [
+          "oklch(0.15 0.038 253)",
+          "oklch(0.26 0.046 253)",
+          "oklch(0.38 0.055 253)",
+          "oklch(0.49 0.063 253)",
+          "oklch(0.61 0.063 253)",
+          "oklch(0.72 0.055 253)",
+          "oklch(0.84 0.046 253)",
+          "oklch(0.95 0.038 253)"
+        ]
+      },
+      "navy-tekan": {
+        "role": "neutral",
+        "displayName": "Navy Tekan",
+        "canonical": "#10263f",
+        "purpose": "Latar media sebelum gambar dimuat; teks di atas kuning.",
+        "tonalRamp": [
+          "oklch(0.15 0.031 253)",
+          "oklch(0.26 0.038 253)",
+          "oklch(0.38 0.045 253)",
+          "oklch(0.49 0.051 253)",
+          "oklch(0.61 0.051 253)",
+          "oklch(0.72 0.045 253)",
+          "oklch(0.84 0.038 253)",
+          "oklch(0.95 0.031 253)"
+        ]
+      },
+      "biru-aksi": {
+        "role": "primary",
+        "displayName": "Biru Aksi",
+        "canonical": "#1a5590",
+        "purpose": "Tombol dan tautan admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.064 252)",
+          "oklch(0.26 0.078 252)",
+          "oklch(0.38 0.092 252)",
+          "oklch(0.49 0.107 252)",
+          "oklch(0.61 0.107 252)",
+          "oklch(0.72 0.092 252)",
+          "oklch(0.84 0.078 252)",
+          "oklch(0.95 0.064 252)"
+        ]
+      },
+      "biru-langit": {
+        "role": "neutral",
+        "displayName": "Biru Langit",
+        "canonical": "oklch(0.8 0.085 251)",
+        "purpose": "Meta, dek, label di pita.",
+        "tonalRamp": [
+          "oklch(0.15 0.048 251)",
+          "oklch(0.26 0.059 251)",
+          "oklch(0.38 0.069 251)",
+          "oklch(0.49 0.080 251)",
+          "oklch(0.61 0.080 251)",
+          "oklch(0.72 0.069 251)",
+          "oklch(0.84 0.059 251)",
+          "oklch(0.95 0.048 251)"
+        ]
+      },
+      "kuning-sorot": {
+        "role": "secondary",
+        "displayName": "Kuning Sorot",
+        "canonical": "#ffd447",
+        "purpose": "Sinyal: BARU, kemajuan berjalan, kalibrasi.",
+        "tonalRamp": [
+          "oklch(0.15 0.089 91)",
+          "oklch(0.26 0.109 91)",
+          "oklch(0.38 0.129 91)",
+          "oklch(0.49 0.148 91)",
+          "oklch(0.61 0.148 91)",
+          "oklch(0.72 0.129 91)",
+          "oklch(0.84 0.109 91)",
+          "oklch(0.95 0.089 91)"
+        ]
+      },
+      "tinta-terang": {
+        "role": "neutral",
+        "displayName": "Tinta Terang",
+        "canonical": "oklch(0.965 0.008 250)",
+        "purpose": "Judul layar.",
+        "tonalRamp": [
+          "oklch(0.15 0.005 250)",
+          "oklch(0.26 0.006 250)",
+          "oklch(0.38 0.007 250)",
+          "oklch(0.49 0.008 250)",
+          "oklch(0.61 0.008 250)",
+          "oklch(0.72 0.007 250)",
+          "oklch(0.84 0.006 250)",
+          "oklch(0.95 0.005 250)"
+        ]
+      },
+      "tinta-isi": {
+        "role": "neutral",
+        "displayName": "Tinta Isi",
+        "canonical": "oklch(0.93 0.014 250)",
+        "purpose": "Isi berita.",
+        "tonalRamp": [
+          "oklch(0.15 0.008 250)",
+          "oklch(0.26 0.010 250)",
+          "oklch(0.38 0.011 250)",
+          "oklch(0.49 0.013 250)",
+          "oklch(0.61 0.013 250)",
+          "oklch(0.72 0.011 250)",
+          "oklch(0.84 0.010 250)",
+          "oklch(0.95 0.008 250)"
+        ]
+      },
+      "kertas-krem": {
+        "role": "neutral",
+        "displayName": "Kertas Krem",
+        "canonical": "#f5f1e8",
+        "purpose": "Latar admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.007 87)",
+          "oklch(0.26 0.009 87)",
+          "oklch(0.38 0.010 87)",
+          "oklch(0.49 0.012 87)",
+          "oklch(0.61 0.012 87)",
+          "oklch(0.72 0.010 87)",
+          "oklch(0.84 0.009 87)",
+          "oklch(0.95 0.007 87)"
+        ]
+      },
+      "krem-tua": {
+        "role": "neutral",
+        "displayName": "Krem Tua",
+        "canonical": "#e9e2d3",
+        "purpose": "Pemisah dan lencana netral admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.012 86)",
+          "oklch(0.26 0.015 86)",
+          "oklch(0.38 0.017 86)",
+          "oklch(0.49 0.020 86)",
+          "oklch(0.61 0.020 86)",
+          "oklch(0.72 0.017 86)",
+          "oklch(0.84 0.015 86)",
+          "oklch(0.95 0.012 86)"
+        ]
+      },
+      "garis-krem": {
+        "role": "neutral",
+        "displayName": "Garis Krem",
+        "canonical": "#d9d0bf",
+        "purpose": "Garis kartu dan isian admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.014 83)",
+          "oklch(0.26 0.017 83)",
+          "oklch(0.38 0.020 83)",
+          "oklch(0.49 0.024 83)",
+          "oklch(0.61 0.024 83)",
+          "oklch(0.72 0.020 83)",
+          "oklch(0.84 0.017 83)",
+          "oklch(0.95 0.014 83)"
+        ]
+      },
+      "tinta-gelap": {
+        "role": "neutral",
+        "displayName": "Tinta Gelap",
+        "canonical": "#16212e",
+        "purpose": "Teks admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.017 253)",
+          "oklch(0.26 0.020 253)",
+          "oklch(0.38 0.024 253)",
+          "oklch(0.49 0.028 253)",
+          "oklch(0.61 0.028 253)",
+          "oklch(0.72 0.024 253)",
+          "oklch(0.84 0.020 253)",
+          "oklch(0.95 0.017 253)"
+        ]
+      },
+      "tinta-redup": {
+        "role": "neutral",
+        "displayName": "Tinta Redup",
+        "canonical": "#586373",
+        "purpose": "Bantuan admin.",
+        "tonalRamp": [
+          "oklch(0.15 0.016 258)",
+          "oklch(0.26 0.020 258)",
+          "oklch(0.38 0.024 258)",
+          "oklch(0.49 0.027 258)",
+          "oklch(0.61 0.027 258)",
+          "oklch(0.72 0.024 258)",
+          "oklch(0.84 0.020 258)",
+          "oklch(0.95 0.016 258)"
+        ]
+      },
+      "hijau-berhasil": {
+        "role": "neutral",
+        "displayName": "Hijau Berhasil",
+        "canonical": "#1d6b45",
+        "purpose": "Status berhasil.",
+        "tonalRamp": [
+          "oklch(0.15 0.055 158)",
+          "oklch(0.26 0.067 158)",
+          "oklch(0.38 0.079 158)",
+          "oklch(0.49 0.091 158)",
+          "oklch(0.61 0.091 158)",
+          "oklch(0.72 0.079 158)",
+          "oklch(0.84 0.067 158)",
+          "oklch(0.95 0.055 158)"
+        ]
+      },
+      "merah-gagal": {
+        "role": "neutral",
+        "displayName": "Merah Gagal",
+        "canonical": "#a4261d",
+        "purpose": "Status gagal dan galat validasi.",
+        "tonalRamp": [
+          "oklch(0.15 0.092 29)",
+          "oklch(0.26 0.113 29)",
+          "oklch(0.38 0.133 29)",
+          "oklch(0.49 0.154 29)",
+          "oklch(0.61 0.154 29)",
+          "oklch(0.72 0.133 29)",
+          "oklch(0.84 0.113 29)",
+          "oklch(0.95 0.092 29)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "judul-sampul": {
+        "displayName": "Judul sampul",
+        "purpose": "Judul besar di baris panel 2 selama fase sampul."
+      },
+      "judul-baca": {
+        "displayName": "Judul baca",
+        "purpose": "Judul di baris panel 1 selama fase baca."
+      },
+      "dek": {
+        "displayName": "Dek",
+        "purpose": "Kalimat pembuka di baris panel 3 saat sampul."
+      },
+      "isi": {
+        "displayName": "Isi",
+        "purpose": "Isi berita satu kolom yang bergulir; 0,8L, baris 4/3L."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Urutan, tanggal, jam."
+      },
+      "jam": {
+        "displayName": "Jam",
+        "purpose": "Jam HH.MM.SS WITA di pita kepala, angka tabular, tiap angka bergulir seperti penghitung mekanis."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bayang-pita",
+        "value": "0 calc(var(--L) * 0.08) calc(var(--L) * 0.5) rgb(0 0 0 / 0.35)",
+        "purpose": "Di bawah pita kepala layar."
+      },
+      {
+        "name": "bayang-poster",
+        "value": "0 calc(var(--L) * 0.35) calc(var(--L) * 1.4) calc(var(--L) * -0.15) rgb(0 0 0 / 0.6)",
+        "purpose": "Poster sampul di atas duotone."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-layar",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Semua crossfade dan View Transition layar."
+      },
+      {
+        "name": "pindah-judul",
+        "value": "1000ms",
+        "purpose": "Judul sampul ke posisi baca (View Transition)."
+      },
+      {
+        "name": "larut-berita",
+        "value": "700ms",
+        "purpose": "Ganti berita (root crossfade)."
+      },
+      {
+        "name": "ganti-foto",
+        "value": "1200ms",
+        "purpose": "Crossfade foto dokumentasi."
+      },
+      {
+        "name": "isi-masuk",
+        "value": "mulai 200ms, beruntun 110ms per baris; tiap baris opasitas + naik 0,45 baris, 700ms",
+        "purpose": "Isi baca muncul baris demi baris begitu judul mulai naik; hanya baris yang terlihat di jendela."
+      },
+      {
+        "name": "gulir-isi",
+        "value": "linear, landai kuadrat 1,5 dtk; lama = kata ÷ kpm",
+        "purpose": "Isi berita bergulir dari atas ke bawah, diam sampai 4,5 dtk sejak fase baca dimulai (termasuk isi masuk) dan 4 dtk di akhir."
+      },
+      {
+        "name": "detak-jam",
+        "value": "480ms cubic-bezier(0.65, 0, 0.25, 1), beruntun 70ms",
+        "purpose": "Angka jam lama dan baru naik bersama satu jarak angka."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tegak",
+        "value": "aspect-ratio < 1.2"
+      },
+      {
+        "name": "admin-dua-kolom",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Pita kepala layar",
+      "kind": "nav",
+      "refersTo": "pita-kepala",
+      "description": "Pita navy setinggi satu baris kisi: merek di kiri, tanggal dan jam berdetik WITA di kanan.",
+      "html": "<header class=\"ds-kepala\"><span class=\"ds-kepala__nama\">Berita Kota Kendari</span><span class=\"ds-kepala__instansi\">Dinas Komunikasi dan Informatika</span><span class=\"ds-kepala__waktu\">Selasa, 22 Desember 2026 <b>10.35<span class=\"ds-detik\">.07</span></b> WITA</span></header>",
+      "css": ".ds-kepala{display:flex;align-items:center;gap:16px;height:45px;padding:0 40px;background:#173454;color:oklch(0.965 0.008 250);font-family:\"Exo 2\",system-ui,sans-serif}.ds-kepala__nama{font-weight:800;font-size:23px;letter-spacing:.035em;text-transform:uppercase}.ds-kepala__instansi{font-size:18px;color:oklch(0.8 0.085 251);padding-left:16px;border-left:1px solid rgb(255 255 255/.28)}.ds-kepala__waktu{margin-left:auto;font-size:19px;color:oklch(0.8 0.085 251)}.ds-kepala__waktu b{color:oklch(0.965 0.008 250);font-size:27px;font-variant-numeric:tabular-nums}.ds-detik{color:oklch(0.8 0.085 251)}"
+    },
+    {
+      "name": "Meta berita dengan lencana BARU",
+      "kind": "chip",
+      "refersTo": "lencana-baru",
+      "description": "Baris meta setinggi 1L di atas judul; kuning hanya untuk BARU.",
+      "html": "<div class=\"ds-meta\"><span class=\"ds-meta__urutan\">Berita 3 dari 10</span><span>Senin, 21 Desember 2026</span><span class=\"ds-meta__titik\"></span><span>12.09 WITA</span><span class=\"ds-baru\">BARU</span></div>",
+      "css": ".ds-meta{display:flex;align-items:center;gap:14px;height:45px;font:600 19px \"Exo 2\",system-ui,sans-serif;color:oklch(0.8 0.085 251);background:#0b1c2f;padding:0 16px}.ds-meta__urutan{color:oklch(0.965 0.008 250);font-variant-numeric:tabular-nums}.ds-meta__titik{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}.ds-baru{padding:4px 12px;border-radius:3px;background:#ffd447;color:#10263f;font-size:16px;font-weight:800;letter-spacing:.08em}"
+    },
+    {
+      "name": "Judul dan isi berita di kisi",
+      "kind": "card",
+      "refersTo": "pita-kepala",
+      "description": "Judul baca lalu isi satu kolom yang bergulir di jendela berpudar; baris 4/3L, paragraf ber-indent tanpa jarak.",
+      "html": "<article class=\"ds-naskah\"><h1 class=\"ds-naskah__judul\">Pemkot Kendari Terima LHP BPK Semester II 2026</h1><div class=\"ds-naskah__isi\"><p>Pemerintah Kota Kendari menerima Laporan Hasil Pemeriksaan dari BPK Perwakilan Sulawesi Tenggara.</p><p>LHP tersebut diterima Sekretaris Daerah Kota Kendari bersama Ketua DPRD.</p></div></article>",
+      "css": ".ds-naskah{background:#0b1c2f;color:oklch(0.965 0.008 250);font-family:\"Exo 2\",system-ui,sans-serif;padding:24px 40px}.ds-naskah__judul{margin:0 0 20px;font-size:52px;line-height:65px;font-weight:750;letter-spacing:-.012em;text-wrap:balance}.ds-naskah__isi{font-size:36px;line-height:60px;max-height:360px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);font-weight:450;color:oklch(0.93 0.014 250)}.ds-naskah__isi p{margin:0}.ds-naskah__isi p+p{text-indent:1.6em}"
+    },
+    {
+      "name": "Segmen kemajuan pita kaki",
+      "kind": "custom",
+      "refersTo": "pita-kaki",
+      "description": "Satu segmen sampul (setengah lebar) dan satu segmen untuk seluruh lama baca; yang berjalan terisi kuning.",
+      "html": "<footer class=\"ds-kaki\"><span class=\"ds-kaki__label\">Berikutnya</span><span class=\"ds-kaki__judul\">Pemkot Kendari Ikuti Rakor Pengendalian Inflasi</span><div class=\"ds-segmen\"><i class=\"ds-segmen__satu ds-selesai ds-sampul\"></i><i class=\"ds-segmen__satu ds-berjalan\"></i></div></footer>",
+      "css": ".ds-kaki{display:flex;align-items:center;gap:16px;height:45px;padding:0 40px;background:#173454;font-family:\"Exo 2\",system-ui,sans-serif;color:oklch(0.965 0.008 250)}.ds-kaki__label{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:oklch(0.8 0.085 251)}.ds-kaki__judul{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.ds-segmen{display:flex;gap:6px;flex:1}.ds-segmen__satu{flex:1;height:5px;border-radius:2px;background:rgb(255 255 255/.18)}.ds-sampul{flex:.5}.ds-selesai{background:rgb(255 255 255/.55)}.ds-berjalan{background:linear-gradient(90deg,#ffd447 40%,rgb(255 255 255/.18) 40%)}"
+    },
+    {
+      "name": "Tombol utama admin",
+      "kind": "button",
+      "refersTo": "tombol-admin",
+      "description": "Tindakan utama di admin.",
+      "html": "<button class=\"ds-tombol\">Simpan pengaturan</button>",
+      "css": ".ds-tombol{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:0;border-radius:3px;background:#1a5590;color:#fff;font:600 16px \"Exo 2\",system-ui,sans-serif;cursor:pointer}.ds-tombol:hover{background:#173454}.ds-tombol:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-tombol:active{background:#10263f}.ds-tombol:disabled{opacity:.6;cursor:wait}"
+    },
+    {
+      "name": "Tombol kedua admin",
+      "kind": "button",
+      "refersTo": "tombol-admin-kedua",
+      "description": "Tindakan pendamping, misalnya Cek koneksi.",
+      "html": "<button class=\"ds-tombol-kedua\">Cek koneksi</button>",
+      "css": ".ds-tombol-kedua{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid #d9d0bf;border-radius:3px;background:#fff;color:#173454;font:600 16px \"Exo 2\",system-ui,sans-serif;cursor:pointer}.ds-tombol-kedua:hover{border-color:#173454}.ds-tombol-kedua:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-tombol-kedua:active{background:#f5f1e8}"
+    },
+    {
+      "name": "Isian admin",
+      "kind": "input",
+      "refersTo": "isian-admin",
+      "description": "Isian angka atau alamat dengan bantuan dan galat.",
+      "html": "<label class=\"ds-label\">Jumlah berita<input class=\"ds-isian\" type=\"number\" value=\"10\"></label>",
+      "css": ".ds-label{display:grid;gap:6px;font:600 16px \"Exo 2\",system-ui,sans-serif;color:#16212e}.ds-isian{width:112px;padding:8px 12px;border:1px solid #d9d0bf;border-radius:3px;background:#fff;color:#16212e;font:400 16px \"Exo 2\",system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-isian:hover{border-color:#586373}.ds-isian:focus-visible{border-color:#1a5590;outline:2px solid rgb(26 85 144/.25);outline-offset:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Koran Kota di Atas Kisi Panel",
+    "overview": "Video wall Command Center dibaca seperti halaman koran kota yang dicetak tepat di atas kisi panelnya sendiri. Satu baris teks adalah satuan ukur semua hal: satu panel setinggi delapan baris, sehingga garis bezel jatuh di sela baris judul dan dek. Isi berita bergulir pelan dari atas ke bawah dengan laju membaca cepat, seperti gulungan naskah yang dibaca bersama. Yang tampil adalah berita resmi apa adanya, yaitu poster, judul, isi, dan foto dokumentasi dari portal berita, disusun dengan disiplin cetak, bukan dengan efek layar.\n\nSistem ini sengaja menolak bawaan kategori signage: slideshow foto penuh dengan kartu kaca melayang, teks berjalan mendatar (marquee/ticker), dan angka besar penghias. Ruangan terang dan dinding samping penuh CCTV, jadi dasarnya navy dalam yang menyamarkan bezel dan beda kecerahan antarpanel. Kuning hanya dipakai sebagai sinyal.\n\nPanel admin memakai keluarga yang sama dalam bentuk kertas: kertas krem, kartu putih, pita navy di atas, dan biru aksi untuk tindakan.",
+    "keyCharacteristics": [
+      "Satu satuan ukur (`--L`, tinggi satu baris) menurunkan semua ukuran huruf, jarak, dan pita.",
+      "Dua fase per berita: sampul (poster + judul besar), lalu baca (foto dokumentasi + isi yang bergulir pelan).",
+      "Navy untuk bidang, kuning untuk sinyal, Exo 2 untuk semua huruf.",
+      "Gerak hanya untuk membaca dan waktu: isi bergulir rata sesuai kecepatan baca, jam berdetik tiap detik, selebihnya diam."
+    ],
+    "rules": [
+      {
+        "name": "The Pita Navy Rule",
+        "body": "Navy Kota hanya untuk pita. Bidang besar layar memakai Dasar Malam, bukan Navy Kota.",
+        "section": "colors"
+      },
+      {
+        "name": "The Kuning Sinyal Rule",
+        "body": "Kuning hanya muncul bila ada yang perlu diperhatikan: berita baru, langkah yang sedang berjalan, atau mode kalibrasi. Bila kuning dipakai untuk hiasan, sinyalnya hilang.",
+        "section": "colors"
+      },
+      {
+        "name": "The Satu Huruf Rule",
+        "body": "Exo 2 dipakai di semua tempat: layar, admin, angka, dan jam.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bezel Rule",
+        "body": "Teks yang diam (meta, judul, dek) memakai tinggi baris yang membagi 8L, sehingga bezel jatuh di sela baris. Isi yang bergulir pasti melintasi bezel, jadi gerakannya pelan dan rata agar baris yang melintas tetap terbaca. Aktifkan \"Garis kalibrasi\"; tidak boleh ada huruf judul yang tertimpa garis kuning.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** turunkan setiap ukuran layar dari L (`calc(var(--L) * n)`), dan pastikan tinggi baris teks adalah 1L atau kelipatan yang membagi 8L.",
+      "**Do** tampilkan poster utuh (`object-fit: contain`) dan foto dokumentasi menempel ke tepi wall.",
+      "**Do** ganti berita dengan crossfade (500–900ms, `cubic-bezier(0.16, 1, 0.3, 1)`); judul berpindah dari sampul ke baca dengan View Transition, dan isi muncul baris demi baris begitu judul mulai naik.",
+      "**Do** samakan laju gulir isi dengan kecepatan baca dari admin, dan beri jeda diam di awal dan akhir gulir.",
+      "**Do** sembunyikan kursor 3 detik setelah mouse diam; kursor muncul lagi begitu mouse digerakkan.",
+      "**Do** pakai Kuning Sorot hanya untuk BARU, kemajuan yang berjalan, dan kalibrasi.",
+      "**Do** tampilkan data terakhir yang baik ketika server atau internet putus; layar tidak pernah menampilkan galat."
+    ],
+    "donts": [
+      "**Don't** pakai teks berjalan mendatar (marquee/ticker), kartu kaca, atau blur dekoratif. Kabur gerak hanya boleh di angka jam yang sedang bergulir.",
+      "**Don't** pasang label kategori atau eyebrow di atas judul.",
+      "**Don't** pakai Navy Kota sebagai bidang besar; bidang besar adalah Dasar Malam.",
+      "**Don't** pakai glyph Unicode atau emoji sebagai ikon; pakai SVG garis 2px.",
+      "**Don't** pakai keluarga huruf kedua, termasuk monospace untuk angka; pakai angka tabular Exo 2.",
+      "**Don't** biarkan bezel memotong baris judul atau dek; periksa dengan Garis kalibrasi setiap kali susunan panel berubah.",
+      "**Don't** gulir isi lebih cepat dari yang bisa dibaca; naikkan \"Lama baca paling lama\" bila berita panjang terasa terburu-buru."
+    ]
+  }
+}

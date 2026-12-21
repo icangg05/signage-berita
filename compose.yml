@@ -1,0 +1,45 @@
+name: signage-berita
+
+# Produksi (dan uji di laptop): kode dipanggang ke dalam image, jadi setiap perubahan kode butuh
+#   docker compose up -d --build
+# Pengembangan dengan kode di-bind mount: lihat compose.dev.yml.
+
+x-umum: &umum
+  image: signage-berita-app
+  volumes:
+    - ./.env:/var/www/html/.env:ro
+    # SQLite, gambar berita yang disalin, log, dan cache tinggal di storage/ proyek (bertahan saat image diganti).
+    - ./storage:/var/www/html/storage
+  environment:
+    # Apache dan PHP berjalan sebagai www-data dengan uid/gid ini (docker/entrypoint.sh). Ganti bila `id -u` bukan 1000.
+    WWW_UID: ${WWW_UID:-1000}
+    WWW_GID: ${WWW_GID:-1000}
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *umum
+    build:
+      context: .
+      target: app
+    ports:
+      - "8010:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # Menjalankan jadwal Laravel tiap menit; berita:sinkron memutuskan sendiri kapan menarik berita
+  # menurut "Interval sinkron" di panel admin.
+  scheduler:
+    <<: *umum
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      PERAN: scheduler
+      WWW_UID: ${WWW_UID:-1000}
+      WWW_GID: ${WWW_GID:-1000}
+    depends_on:
+      app:
+        condition: service_healthy

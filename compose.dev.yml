@@ -1,0 +1,67 @@
+# Pengembangan: kode di-bind mount, jadi perubahan PHP/Blade langsung terlihat tanpa build ulang.
+#
+#   docker compose -f compose.yml -f compose.dev.yml up -d              # app + scheduler
+#   docker compose -f compose.yml -f compose.dev.yml --profile vite up -d vite   # Vite HMR (port 5175)
+#
+# Alat (tanpa PHP/Node di host):
+#   docker compose -f compose.yml -f compose.dev.yml run --rm composer require paket/nama
+#   docker compose -f compose.yml -f compose.dev.yml run --rm php artisan test
+#   docker compose -f compose.yml -f compose.dev.yml run --rm npm run build
+
+x-alat-php: &alat-php
+  image: signage-berita-base
+  build:
+    context: .
+    target: base
+  profiles: ["alat"]
+  user: "${WWW_UID:-1000}:${WWW_GID:-1000}"
+  working_dir: /var/www/html
+  environment:
+    HOME: /tmp
+    COMPOSER_HOME: /tmp/composer
+  volumes:
+    - ./:/var/www/html
+
+x-alat-node: &alat-node
+  image: node:24-alpine
+  user: "${WWW_UID:-1000}:${WWW_GID:-1000}"
+  working_dir: /app
+  environment:
+    HOME: /tmp
+    npm_config_cache: /tmp/.npm
+  volumes:
+    - ./:/app
+
+services:
+  app:
+    build:
+      context: .
+      target: base
+    image: signage-berita-base
+    volumes:
+      - ./:/var/www/html
+
+  scheduler:
+    image: signage-berita-base
+    volumes:
+      - ./:/var/www/html
+
+  composer:
+    <<: *alat-php
+    entrypoint: ["composer"]
+
+  php:
+    <<: *alat-php
+    entrypoint: ["php"]
+
+  npm:
+    <<: *alat-node
+    profiles: ["alat"]
+    entrypoint: ["npm"]
+
+  vite:
+    <<: *alat-node
+    profiles: ["vite"]
+    command: ["npx", "vite", "--host", "0.0.0.0", "--port", "5175", "--strictPort"]
+    ports:
+      - "5175:5175"
