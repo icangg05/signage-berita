@@ -83,7 +83,7 @@ class LayarApiTest extends TestCase
 
         $this->getJson('/api/layar/versi')
             ->assertJsonPath('diperbarui', '2026-12-22T10:35:00+08:00')
-            ->assertJsonStructure(['versi', 'build', 'muat_ulang', 'diperbarui']);
+            ->assertJsonStructure(['versi', 'build', 'diperbarui']);
     }
 
     public function test_perintah_muat_ulang_sampai_ke_layar_tanpa_mengubah_versi(): void
@@ -91,15 +91,15 @@ class LayarApiTest extends TestCase
         Berita::factory()->create();
         $this->travelTo('2026-12-22 02:42:10');
 
-        $awal = $this->getJson('/api/layar/versi')->assertJsonPath('muat_ulang', null)->json('versi');
-        $this->getJson('/api/layar')->assertJsonPath('muat_ulang', null);
+        $awal = $this->getJson('/api/layar/versi')->json('versi');
+        $respons = $this->getJson('/api/layar/perintah')->assertExactJson(['muat_ulang' => null]);
+        $this->assertStringContainsString('no-store', $respons->headers->get('Cache-Control'));
 
         app(MuatUlangLayar::class)->minta();
 
-        $this->getJson('/api/layar/versi')
-            ->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00')
-            ->assertJsonPath('versi', $awal);
+        $this->getJson('/api/layar/perintah')->assertExactJson(['muat_ulang' => '2026-12-22T02:42:10.000000+00:00']);
         $this->getJson('/api/layar')->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00');
+        $this->getJson('/api/layar/versi')->assertJsonPath('versi', $awal);
     }
 
     public function test_halaman_layar_tidak_disimpan_peramban_dan_membawa_token_muat_ulang(): void

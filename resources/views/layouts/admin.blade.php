@@ -16,7 +16,7 @@
     <title>{{ $title ?? 'Admin' }} · Admin Layar {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="/image/lambang-kota-kendari.png">
     <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @vite(['resources/css/admin.css'])
+    @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 <body class="min-h-screen bg-krem font-sans text-tinta antialiased">
     <header class="bg-kota text-white">

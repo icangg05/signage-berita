@@ -28,7 +28,7 @@ docker compose exec -u www-data app php artisan admin:buat
 
 `admin:buat` tanpa argumen membuat akun dengan nama pengguna `admin` dan kata sandi acak 16 huruf dan angka. Kata
 sandi itu hanya ditampilkan sekali di terminal, jadi catat saat itu juga. Masuk ke panel admin cukup dengan nama
-pengguna dan kata sandi.
+pengguna dan kata sandi. Setelah 3 kali salah, formulir masuk dikunci 60 detik.
 
 Saat pertama kali menyala, kontainer `app` langsung menarik berita di latar belakang. Selama menunggu, layar
 menampilkan "Menyiapkan berita…" lalu mulai sendiri begitu data masuk. Kontainer `scheduler` menjalankan
@@ -72,12 +72,26 @@ $C run --rm --entrypoint vendor/bin/pint php     # rapikan kode PHP
    chrome --kiosk --noerrdialogs --disable-session-crashed-bubble --disable-infobars http://<server>:8010/
    ```
 
-Layar memuat ulang dirinya sendiri setiap 12 jam, setelah aset diperbarui, atau setelah ada galat JavaScript. Pemuatan
-ulang hanya terjadi di batas antarberita dan hanya bila server bisa dihubungi, sehingga wall tidak pernah berakhir di
-halaman galat peramban.
+Layar memuat ulang dirinya sendiri setiap hari pukul 06.00 dan 18.00 WITA. Setelah aset diperbarui atau ada galat
+JavaScript, layar juga memuat ulang begitu berita yang sedang tayang selesai. Pemuatan ulang hanya terjadi bila server
+bisa dihubungi, sehingga wall tidak pernah berakhir di halaman galat peramban; bila server sedang tak terjangkau pada
+pukul 06.00 atau 18.00, layar memuat ulang paling lambat 10 detik setelah server kembali menjawab.
 
 Bila layar perlu disegarkan tanpa ke PC wall, tekan **Muat ulang layar** di Beranda admin. Semua layar yang terbuka,
-termasuk pratinjau di admin, memuat ulang halaman dalam 30 detik tanpa menunggu berita yang sedang tayang selesai.
+termasuk pratinjau di admin, memuat ulang halaman dalam 10 detik tanpa menunggu berita yang sedang tayang selesai.
+Antarperintah ada jeda 10 detik, berlaku untuk semua admin, supaya wall tidak dimuat ulang beruntun.
+Tombol **Tarik berita sekarang** berjeda 1 menit, juga untuk semua admin dan tetap terkunci walau halaman dibuka ulang.
+
+### Rekam video pratinjau
+
+Tombol **Rekam video 20 detik** di kartu pratinjau Beranda admin merekam kotak pratinjau menjadi MP4 (±4 MB) lalu
+langsung mengunduhnya, untuk dikirim lewat WhatsApp atau surel. Saat dialog berbagi muncul, pilih **Tab ini**.
+
+Perekaman berjalan di peramban, jadi ada syaratnya: Chrome atau Edge versi desktop, dan admin dibuka lewat **HTTPS**
+(atau `http://localhost`). Lewat alamat `http://<server>:8010` biasa, peramban memblokir perekaman layar dan tombolnya
+nonaktif dengan penjelasan. Bila HTTPS belum tersedia, di komputer yang dipakai merekam buka
+`chrome://flags/#unsafely-treat-insecure-origin-as-secure`, isi `http://<server>:8010`, pilih **Enabled**, lalu
+mulai ulang Chrome.
 
 Bila server sendiri menjawab dengan galat 500 atau 503 (misalnya saat `php artisan down`), halaman galat bertema
 layar mencoba lagi otomatis setiap 30 detik, jadi wall kembali menayangkan berita tanpa disentuh begitu server pulih.

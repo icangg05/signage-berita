@@ -4,14 +4,19 @@ import Alpine from 'alpinejs';
  * Mesin layar video wall Berita Kota Kendari.
  *
  * Tiap berita: fase sampul (poster + judul besar) lalu fase baca (foto dokumentasi + isi yang bergulir pelan).
- * Data baru diperiksa tiap 30 detik lewat /api/layar/versi. Berita yang sedang tayang tidak pernah
- * diganti di tengah jalan, kecuali disembunyikan dari admin. Halaman hanya dimuat ulang di batas
- * antarberita dan hanya bila server terjangkau, supaya wall tidak pernah menampilkan halaman galat.
+ * Data baru diperiksa tiap 30 detik lewat /api/layar/versi, perintah dari admin tiap 10 detik lewat
+ * /api/layar/perintah. Berita yang sedang tayang tidak pernah
+ * diganti di tengah jalan, kecuali disembunyikan dari admin. Halaman dimuat ulang setiap pukul 06.00 dan
+ * 18.00 WITA, saat admin meminta, atau (di batas antarberita) setelah aset diperbarui atau ada galat; selalu
+ * hanya bila server terjangkau, supaya wall tidak pernah menampilkan halaman galat.
  */
 
 const ZONA = 'Asia/Makassar';
 const PERIKSA_MS = 30_000;
-const MUAT_ULANG_MS = 12 * 60 * 60 * 1000;
+const PERINTAH_MS = 10_000;
+const JAM_MUAT_ULANG = [6, 18];
+const WITA_MS = 8 * 60 * 60 * 1000;
+const HARI_MS = 24 * 60 * 60 * 1000;
 const BATAS_BARU_MS = 24 * 60 * 60 * 1000;
 const KURSOR_DIAM_MS = 3000;
 
@@ -100,6 +105,24 @@ async function ambilJson(alamat) {
     }
 }
 
+/**
+ * Waktu muat ulang terjadwal berikutnya (06.00 atau 18.00 WITA) sesudah `sekarang`, dalam milidetik epoch.
+ * WITA selalu UTC+8 (tanpa waktu musim panas), jadi cukup geser tetap.
+ */
+function muatUlangTerjadwalBerikut(sekarang) {
+    const awalHari = Math.floor((sekarang + WITA_MS) / HARI_MS) * HARI_MS - WITA_MS;
+
+    for (const hari of [0, 1]) {
+        for (const jam of JAM_MUAT_ULANG) {
+            const saat = awalHari + hari * HARI_MS + jam * 60 * 60 * 1000;
+
+            if (saat > sekarang) {
+                return saat;
+            }
+        }
+    }
+}
+
 Alpine.data('layar', () => ({
     data: { versi: '', build: '', diperbarui: null, pengaturan: {}, berita: [] },
     tayang: null,
@@ -128,7 +151,7 @@ Alpine.data('layar', () => ({
     buildAwal: '',
     muatUlangAwal: null,
     perluMuatUlang: false,
-    dimuatPada: Date.now(),
+    muatUlangPada: 0,
     detak: Date.now(),
 
     timer: null,
@@ -141,14 +164,17 @@ Alpine.data('layar', () => ({
         this.data = JSON.parse(document.getElementById('data-awal').textContent);
         this.buildAwal = this.data.build;
         this.muatUlangAwal = this.data.muat_ulang;
+        this.muatUlangPada = muatUlangTerjadwalBerikut(Date.now());
 
         this.jalankanJam();
         this.pasangPengaman();
         this.pasangTombol();
         this.pasangKursor();
         this.jagaLayarMenyala();
+        this.pasangMuatUlangTerjadwal();
 
         setInterval(() => this.periksaPembaruan(), PERIKSA_MS);
+        setInterval(() => this.periksaPerintah(), PERINTAH_MS);
         setInterval(() => this.awasiMesin(), PERIKSA_MS);
 
         let ubahUkuran;
@@ -364,11 +390,11 @@ Alpine.data('layar', () => ({
         this.jadwalkan(rencana.total * 1000, () => this.selesaiBerita());
     },
 
-    /** Batas antarberita: satu-satunya titik untuk memuat ulang halaman. */
+    /** Batas antarberita: titik memuat ulang setelah aset diperbarui atau ada galat. */
     async selesaiBerita() {
         this.hentikanTimer();
 
-        if (this.perluMuatUlang || Date.now() - this.dimuatPada > MUAT_ULANG_MS) {
+        if (this.perluMuatUlang) {
             if (await this.cobaMuatUlang()) {
                 return;
             }
@@ -773,13 +799,6 @@ Alpine.data('layar', () => ({
             return;
         }
 
-        // Perintah "Muat ulang layar" dari admin: cadangan darurat, jadi langsung tanpa menunggu berita selesai.
-        if (ringkas.muat_ulang !== this.muatUlangAwal) {
-            window.location.reload();
-
-            return;
-        }
-
         if (ringkas.build !== this.buildAwal && ringkas.build !== 'dev' && this.buildAwal !== 'dev') {
             this.perluMuatUlang = true;
         }
@@ -794,6 +813,25 @@ Alpine.data('layar', () => ({
             this.terapkanData(await ambilJson('/api/layar'));
         } catch {
             // Server sedang tidak terjangkau: tetap memutar data yang ada.
+        }
+    },
+
+    /**
+     * Pemeriksaan ringan untuk muat ulang: perintah "Muat ulang layar" dari admin (cadangan darurat, jadi langsung
+     * tanpa menunggu berita selesai), dan cadangan muat ulang terjadwal bila server sempat tak terjangkau pukul
+     * 06.00/18.00 atau pewaktunya meleset. Server baru saja menjawab, jadi aman untuk memuat ulang.
+     */
+    async periksaPerintah() {
+        let perintah;
+
+        try {
+            perintah = await ambilJson('/api/layar/perintah');
+        } catch {
+            return;
+        }
+
+        if (perintah.muat_ulang !== this.muatUlangAwal || Date.now() >= this.muatUlangPada) {
+            window.location.reload();
         }
     },
 
@@ -842,6 +880,19 @@ Alpine.data('layar', () => ({
         window.location.reload();
 
         return true;
+    },
+
+    /** Muat ulang tepat pukul 06.00 dan 18.00 WITA, tanpa menunggu berita yang sedang tayang selesai. */
+    pasangMuatUlangTerjadwal() {
+        setTimeout(() => {
+            if (Date.now() < this.muatUlangPada) {
+                this.pasangMuatUlangTerjadwal();
+
+                return;
+            }
+
+            this.cobaMuatUlang();
+        }, Math.max(this.muatUlangPada - Date.now(), 0));
     },
 
     awasiMesin() {

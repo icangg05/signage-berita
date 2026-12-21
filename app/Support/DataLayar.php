@@ -10,8 +10,8 @@ use App\Models\SinkronLog;
  *
  * `versi` berubah setiap kali isi tayangan atau pengaturan berubah; layar memeriksanya berkala dan hanya
  * mengunduh data lengkap bila berbeda. `build` berubah saat aset front-end dibangun ulang, sebagai tanda
- * layar perlu memuat ulang halaman. `muat_ulang` berubah saat admin menekan "Muat ulang layar"; layar yang
- * melihatnya berubah langsung memuat ulang halaman.
+ * layar perlu memuat ulang halaman. `muat_ulang` adalah token perintah "Muat ulang layar" saat halaman dibuka;
+ * layar membandingkannya dengan /api/layar/perintah.
  */
 class DataLayar
 {
@@ -46,7 +46,7 @@ class DataLayar
     /**
      * Ringkasan kecil untuk pemeriksaan berkala.
      *
-     * @return array{versi: string, build: string, muat_ulang: string|null, diperbarui: string|null}
+     * @return array{versi: string, build: string, diperbarui: string|null}
      */
     public function ringkas(): array
     {
@@ -55,7 +55,6 @@ class DataLayar
         return [
             'versi' => $lengkap['versi'],
             'build' => $lengkap['build'],
-            'muat_ulang' => $lengkap['muat_ulang'],
             'diperbarui' => $lengkap['diperbarui'],
         ];
     }

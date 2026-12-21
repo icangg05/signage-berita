@@ -1,2 +1,5 @@
+# Situs ini tidak untuk diindeks: setiap halaman dan berkas membawa "noindex, nofollow"
+# (header X-Robots-Tag dan <meta name="robots">). Perayapan sengaja tidak diblokir di sini, karena mesin pencari
+# harus bisa membuka halaman untuk membaca tanda noindex itu.
 User-agent: *
 Disallow:

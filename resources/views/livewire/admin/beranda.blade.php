@@ -5,14 +5,18 @@
             <p class="bantuan">Berita ditarik otomatis setiap {{ $interval }}, tepat di jam dinding, dari portal berita Kota Kendari.</p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <button type="button" wire:click="muatUlangLayar" wire:loading.attr="disabled" wire:target="muatUlangLayar"
-                wire:confirm="Muat ulang semua layar sekarang? Tayangan dimulai lagi dari berita pertama." class="tombol-kedua">
+            <x-admin.tombol-jeda :jeda="$jedaMuatUlang" tunggu="Muat ulang lagi dalam" class="tombol-kedua"
+                wire:key="muat-ulang-{{ $muatUlangTerakhir?->getTimestampMs() ?? 'awal' }}"
+                wire:click="muatUlangLayar" wire:loading.attr="disabled" wire:target="muatUlangLayar"
+                wire:confirm="Muat ulang semua layar sekarang? Tayangan dimulai lagi dari berita pertama.">
                 Muat ulang layar
-            </button>
-            <button type="button" wire:click="tarikSekarang" wire:loading.attr="disabled" wire:target="tarikSekarang" class="tombol">
+            </x-admin.tombol-jeda>
+            <x-admin.tombol-jeda :jeda="$jedaTarik" tunggu="Tarik lagi dalam" class="tombol"
+                wire:key="tarik-{{ $tarikMulai ?? 'awal' }}"
+                wire:click="tarikSekarang" wire:loading.attr="disabled" wire:target="tarikSekarang">
                 <span wire:loading.remove wire:target="tarikSekarang">Tarik berita sekarang</span>
                 <span wire:loading wire:target="tarikSekarang">Menarik berita dan gambar…</span>
-            </button>
+            </x-admin.tombol-jeda>
         </div>
     </div>
 
@@ -25,7 +29,11 @@
     @endif
 
     @if ($hasilMuatUlang)
-        <p role="status" class="rounded-sudut border border-berhasil/30 bg-berhasil-latar px-4 py-3 font-medium text-berhasil">{{ $hasilMuatUlang }}</p>
+        <p role="status" @class([
+            'rounded-sudut border px-4 py-3 font-medium',
+            'border-berhasil/30 bg-berhasil-latar text-berhasil' => $hasilMuatUlang[0],
+            'border-gagal/30 bg-gagal-latar text-gagal' => ! $hasilMuatUlang[0],
+        ])>{{ $hasilMuatUlang[1] }}</p>
     @endif
 
     <dl class="grid gap-4 sm:grid-cols-3">
@@ -64,21 +72,37 @@
         </div>
     </dl>
 
-    <section class="kartu overflow-hidden" aria-labelledby="judul-pratinjau">
-        <div class="flex items-center justify-between gap-4 border-b border-garis px-5 py-3">
+    {{-- rekamPratinjau (resources/js/admin.js) merekam kotak pratinjau menjadi MP4; bagiannya wire:ignore agar tidak tersentuh poll. --}}
+    <section class="kartu overflow-hidden" aria-labelledby="judul-pratinjau" x-data="rekamPratinjau">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-garis px-5 py-3">
             <div>
                 <h2 id="judul-pratinjau" class="font-bold text-kota">Pratinjau layar</h2>
                 @if ($muatUlangTerakhir)
                     <p class="text-sm text-redup">
                         Muat ulang terakhir diminta
-                        <span class="tabular-nums">{{ $muatUlangTerakhir->isToday() ? $muatUlangTerakhir->format('H.i') : $muatUlangTerakhir->locale('id')->translatedFormat('j M Y, H.i') }} WITA</span>.
+                        <span class="tabular-nums">{{ $muatUlangTerakhir->isToday() ? $muatUlangTerakhir->format('H.i.s') : $muatUlangTerakhir->locale('id')->translatedFormat('j M Y, H.i.s') }} WITA</span>.
                     </p>
                 @endif
             </div>
-            <a href="{{ route('layar') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-aksi hover:underline">Buka di tab baru <x-admin.ikon-tab-baru /></a>
+            <div wire:ignore class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button type="button" class="tombol-kedua py-1.5 text-sm" x-on:click="rekam" x-bind:disabled="!didukung || sibuk"
+                    aria-describedby="pesan-rekam">
+                    <span x-show="keadaan === 'siap'">Rekam video 20 detik</span>
+                    <span x-show="keadaan === 'izin'" x-cloak>Pilih "Tab ini" di dialog…</span>
+                    <span x-show="keadaan === 'merekam'" x-cloak class="inline-flex items-center gap-2 tabular-nums">
+                        <span class="size-2 rounded-full bg-gagal motion-safe:animate-pulse" aria-hidden="true"></span>
+                        Merekam… <span x-text="sisa"></span> detik
+                    </span>
+                </button>
+                <a x-show="tautan" x-cloak x-ref="unduh" x-bind:href="tautan" x-bind:download="namaBerkas"
+                    class="text-sm font-semibold text-aksi hover:underline">Unduh MP4 lagi</a>
+                <a href="{{ route('layar') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-aksi hover:underline">Buka di tab baru <x-admin.ikon-tab-baru /></a>
+            </div>
         </div>
+        <p id="pesan-rekam" wire:ignore role="status" x-show="pesan || !didukung" x-cloak x-text="pesan || alasan"
+            class="border-b border-garis bg-krem px-5 py-2 text-sm text-redup"></p>
         {{-- Halaman layar asli (2560 × 1080) yang diperkecil; berjalan sendiri seperti di video wall. --}}
-        <div wire:ignore x-data="{ skala: 0.3 }" x-init="new ResizeObserver(() => skala = $el.clientWidth / 2560).observe($el)"
+        <div id="bingkai-pratinjau" wire:ignore x-data="{ skala: 0.3 }" x-init="new ResizeObserver(() => skala = $el.clientWidth / 2560).observe($el)"
             class="relative aspect-[64/27] overflow-hidden bg-kota-tekan">
             <iframe src="{{ route('layar') }}" title="Pratinjau layar video wall" tabindex="-1" loading="lazy"
                 class="pointer-events-none absolute top-0 left-0 origin-top-left border-0"

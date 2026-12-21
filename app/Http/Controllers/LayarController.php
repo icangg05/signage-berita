@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\DataLayar;
+use App\Support\MuatUlangLayar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -28,5 +29,13 @@ class LayarController extends Controller
     public function versi(DataLayar $data): JsonResponse
     {
         return response()->json($data->ringkas())->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Perintah dari admin, diperiksa layar lebih sering daripada data. Sengaja hanya membaca satu baris.
+     */
+    public function perintah(MuatUlangLayar $muatUlang): JsonResponse
+    {
+        return response()->json(['muat_ulang' => $muatUlang->token()])->header('Cache-Control', 'no-store');
     }
 }

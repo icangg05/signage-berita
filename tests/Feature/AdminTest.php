@@ -64,19 +64,39 @@ class AdminTest extends TestCase
         $this->assertAuthenticatedAs($admin);
     }
 
-    public function test_kata_sandi_salah_ditolak_lalu_dikunci_setelah_lima_kali(): void
+    public function test_kata_sandi_salah_memberi_tahu_sisa_percobaan(): void
     {
         User::factory()->create(['username' => 'kominfo', 'password' => 'rahasia-panjang']);
+
+        $halaman = Livewire::test(Masuk::class)->set('username', 'kominfo')->set('password', 'salah')->call('masuk');
+
+        $this->assertSame(
+            'Nama pengguna atau kata sandi salah. Sisa 2 percobaan sebelum dikunci 60 detik.',
+            $halaman->errors()->first('username'),
+        );
+    }
+
+    public function test_tiga_kali_salah_mengunci_masuk_selama_enam_puluh_detik_penuh(): void
+    {
+        $this->travelTo('2026-12-22 02:00:00');
+        $admin = User::factory()->create(['username' => 'kominfo', 'password' => 'rahasia-panjang']);
         $halaman = Livewire::test(Masuk::class)->set('username', 'kominfo');
 
-        for ($i = 0; $i < Masuk::MAKS_PERCOBAAN; $i++) {
-            $halaman->set('password', 'salah')->call('masuk')->assertHasErrors('username');
-        }
+        // Percobaan salah tersebar: kunci tetap 60 detik dihitung dari percobaan ketiga, bukan dari yang pertama.
+        $halaman->set('password', 'salah')->call('masuk');
+        $this->travel(40)->seconds();
+        $halaman->set('password', 'salah')->call('masuk');
+        $halaman->set('password', 'salah')->call('masuk')
+            ->assertSee('Coba lagi dalam 60 detik');
 
+        $this->travel(59)->seconds();
         $halaman->set('password', 'rahasia-panjang')->call('masuk');
-
         $this->assertGuest();
-        $this->assertStringStartsWith('Terlalu banyak percobaan', $halaman->errors()->first('username'));
+        $this->assertSame('Terlalu banyak percobaan salah. Coba lagi dalam 1 detik.', $halaman->errors()->first('username'));
+
+        $this->travel(2)->seconds();
+        $halaman->set('password', 'rahasia-panjang')->call('masuk')->assertHasNoErrors();
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_pengaturan_divalidasi_dengan_pesan_berbahasa_indonesia(): void
@@ -201,11 +221,72 @@ class AdminTest extends TestCase
         Livewire::test(Beranda::class)
             ->assertDontSee('Muat ulang terakhir diminta')
             ->call('muatUlangLayar')
-            ->assertSee('Perintah terkirim pukul 10.42 WITA')
-            ->assertSee('memuat ulang dalam 30 detik')
-            ->assertSee('Muat ulang terakhir diminta');
+            ->assertSet('hasilMuatUlang.0', true)
+            ->assertSee('Perintah terkirim pukul 10.42.10 WITA')
+            ->assertSee('memuat ulang dalam 10 detik')
+            ->assertSee('Muat ulang terakhir diminta')
+            ->assertSee('10.42.10 WITA');
 
-        $this->getJson('/api/layar/versi')->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00');
+        $this->getJson('/api/layar/perintah')->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00');
+    }
+
+    public function test_muat_ulang_layar_berjeda_sepuluh_detik(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->travelTo('2026-12-22 02:42:10');
+        $halaman = Livewire::test(Beranda::class)->call('muatUlangLayar');
+
+        $this->travel(6)->seconds();
+        $halaman->call('muatUlangLayar')
+            ->assertSet('hasilMuatUlang.0', false)
+            ->assertSee('Tunggu 4 detik lagi')
+            ->assertSee('Muat ulang lagi dalam');
+        $this->getJson('/api/layar/perintah')->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00');
+
+        $this->travel(4)->seconds();
+        $halaman->call('muatUlangLayar')->assertSet('hasilMuatUlang.0', true);
+        $this->getJson('/api/layar/perintah')->assertJsonPath('muat_ulang', '2026-12-22T02:42:20.000000+00:00');
+    }
+
+    public function test_tarik_berita_sekarang_berjeda_satu_menit_walau_halaman_dibuka_ulang(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create());
+        $this->travelTo('2026-12-22 02:42:10');
+        Http::fake(['berita.kendarikota.go.id/*' => Http::response([])]);
+
+        $tombolNonaktif = '/<button[^>]*wire:click="tarikSekarang"[^>]*\sdisabled/';
+
+        Livewire::test(Beranda::class)->call('tarikSekarang')->assertViewHas('jedaTarik', 60);
+        Http::assertSentCount(1);
+
+        // Halaman dibuka ulang 20 detik kemudian: tombol tetap nonaktif, dan aksinya tetap ditolak server.
+        $this->travel(20)->seconds();
+        $this->assertMatchesRegularExpression($tombolNonaktif, $this->get(route('admin.beranda'))->getContent());
+        Livewire::test(Beranda::class)
+            ->assertViewHas('jedaTarik', 40)
+            ->call('tarikSekarang')
+            ->assertSet('hasilTarik.0', false)
+            ->assertSee('Tunggu 40 detik lagi');
+        Http::assertSentCount(1);
+
+        $this->travel(41)->seconds();
+        $halaman = Livewire::test(Beranda::class)->assertViewHas('jedaTarik', 0);
+        $this->assertDoesNotMatchRegularExpression($tombolNonaktif, $halaman->html());
+        $halaman->call('tarikSekarang');
+        Http::assertSentCount(2);
+    }
+
+    public function test_beranda_menyediakan_rekam_video_pratinjau(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('admin.beranda'))
+            ->assertOk()
+            ->assertSee('x-data="rekamPratinjau"', false)
+            ->assertSee('id="bingkai-pratinjau"', false)
+            ->assertSee('Rekam video 20 detik');
     }
 
     public function test_mengganti_kata_sandi(): void

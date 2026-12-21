@@ -21,9 +21,10 @@
             Tetap masuk di peramban ini
         </label>
 
-        <button type="submit" class="tombol mt-2" wire:loading.attr="disabled">
+        <x-admin.tombol-jeda type="submit" :jeda="$sisaKunci" tunggu="Coba lagi dalam" class="tombol mt-2"
+            wire:key="tombol-masuk-{{ $sisaKunci }}" wire:loading.attr="disabled">
             <span wire:loading.remove wire:target="masuk">Masuk</span>
             <span wire:loading wire:target="masuk">Memeriksa…</span>
-        </button>
+        </x-admin.tombol-jeda>
     </form>
 </div>

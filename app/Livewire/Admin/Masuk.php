@@ -19,10 +19,15 @@ use Livewire\Component;
 #[Title('Masuk')]
 class Masuk extends Component
 {
-    /** Salah kata sandi sebanyak ini mengunci formulir selama KUNCI_DETIK. */
-    public const MAKS_PERCOBAAN = 5;
+    /**
+     * Salah sebanyak ini (dalam JENDELA_DETIK) mengunci formulir selama KUNCI_DETIK penuh, dihitung dari
+     * percobaan salah terakhir. Hitungan per nama pengguna dan alamat IP.
+     */
+    public const MAKS_PERCOBAAN = 3;
 
     public const KUNCI_DETIK = 60;
+
+    public const JENDELA_DETIK = 15 * 60;
 
     public string $username = '';
 
@@ -43,24 +48,34 @@ class Masuk extends Component
             ],
         );
 
-        $kunci = $this->kunciPembatas();
-
-        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN)) {
+        if ($this->sisaKunci() > 0) {
             event(new Lockout(request()));
 
             throw ValidationException::withMessages([
-                'username' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.',
+                'username' => 'Terlalu banyak percobaan salah. Coba lagi dalam '.$this->sisaKunci().' detik.',
             ]);
         }
 
+        $kunci = $this->kunciPembatas();
         $kredensial = ['username' => Str::lower(trim($this->username)), 'password' => $this->password];
 
         if (! Auth::attempt($kredensial, $this->ingat)) {
-            RateLimiter::hit($kunci, self::KUNCI_DETIK);
+            RateLimiter::hit($kunci, self::JENDELA_DETIK);
             $this->password = '';
+            $sisaPercobaan = self::MAKS_PERCOBAAN - RateLimiter::attempts($kunci);
+
+            if ($sisaPercobaan <= 0) {
+                RateLimiter::clear($kunci);
+                RateLimiter::hit($this->kunciTerkunci(), self::KUNCI_DETIK);
+                event(new Lockout(request()));
+
+                throw ValidationException::withMessages([
+                    'username' => 'Terlalu banyak percobaan salah. Coba lagi dalam '.self::KUNCI_DETIK.' detik.',
+                ]);
+            }
 
             throw ValidationException::withMessages([
-                'username' => 'Nama pengguna atau kata sandi salah.',
+                'username' => "Nama pengguna atau kata sandi salah. Sisa {$sisaPercobaan} percobaan sebelum dikunci ".self::KUNCI_DETIK.' detik.',
             ]);
         }
 
@@ -72,11 +87,31 @@ class Masuk extends Component
 
     public function render(): View
     {
-        return view('livewire.admin.masuk');
+        return view('livewire.admin.masuk', ['sisaKunci' => $this->sisaKunci()]);
+    }
+
+    /**
+     * Detik sampai formulir boleh dicoba lagi untuk nama pengguna ini; 0 bila tidak dikunci.
+     */
+    private function sisaKunci(): int
+    {
+        $kunci = $this->kunciTerkunci();
+
+        return RateLimiter::tooManyAttempts($kunci, 1) ? max(1, RateLimiter::availableIn($kunci)) : 0;
     }
 
     private function kunciPembatas(): string
     {
-        return 'admin-masuk:'.Str::transliterate(Str::lower(trim($this->username)).'|'.request()->ip());
+        return 'admin-masuk:'.$this->identitas();
+    }
+
+    private function kunciTerkunci(): string
+    {
+        return 'admin-masuk-terkunci:'.$this->identitas();
+    }
+
+    private function identitas(): string
+    {
+        return Str::transliterate(Str::lower(trim($this->username)).'|'.request()->ip());
     }
 }
