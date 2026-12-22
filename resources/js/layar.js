@@ -4,8 +4,8 @@ import Alpine from 'alpinejs';
  * Mesin layar video wall Berita Kota Kendari.
  *
  * Tiap berita: fase sampul (poster + judul besar) lalu fase baca (foto dokumentasi + isi yang bergulir pelan).
- * Data baru diperiksa tiap 30 detik lewat /api/layar/versi, perintah dari admin tiap 10 detik lewat
- * /api/layar/perintah. Berita yang sedang tayang tidak pernah
+ * Data baru diperiksa tiap 30 detik lewat /api/layar/versi, perintah dari admin tiap 5 detik lewat
+ * /api/layar/perintah (sekaligus tanda bagi admin bahwa layar masih terhubung). Berita yang sedang tayang tidak pernah
  * diganti di tengah jalan, kecuali disembunyikan dari admin. Halaman dimuat ulang setiap pukul 06.00 dan
  * 18.00 WITA, saat admin meminta, atau (di batas antarberita) setelah aset diperbarui atau ada galat; selalu
  * hanya bila server terjangkau, supaya wall tidak pernah menampilkan halaman galat.
@@ -13,7 +13,12 @@ import Alpine from 'alpinejs';
 
 const ZONA = 'Asia/Makassar';
 const PERIKSA_MS = 30_000;
-const PERINTAH_MS = 10_000;
+const PERINTAH_MS = 5_000;
+// Pratinjau di Beranda admin memuat halaman ini dalam iframe: panggilannya tidak dihitung sebagai layar terhubung.
+const DI_PRATINJAU = window.self !== window.top;
+const ALAMAT_PERINTAH = DI_PRATINJAU ? '/api/layar/perintah?pratinjau=1' : '/api/layar/perintah';
+/** Pratinjau yang ditahan untuk rekaman lepas sendiri setelah ini, bila perintah mulai dari Beranda tidak datang. */
+const TAHAN_REKAM_MS = 15_000;
 const JAM_MUAT_ULANG = [6, 18];
 const WITA_MS = 8 * 60 * 60 * 1000;
 const HARI_MS = 24 * 60 * 60 * 1000;
@@ -140,6 +145,8 @@ Alpine.data('layar', () => ({
 
     siap: false,
     sesi: 0,
+    /** Naik setiap kali berita dimulai (juga berita yang sama), supaya bilah kemajuan ikut mulai dari nol. */
+    putaran: 0,
     transisiPolos: 0,
     jeda: false,
     kursorTampil: false,
@@ -159,6 +166,8 @@ Alpine.data('layar', () => ({
     timerSisa: 0,
     timerMulai: 0,
     timerFoto: null,
+    transisi: null,
+    tahanRekam: null,
 
     async init() {
         this.data = JSON.parse(document.getElementById('data-awal').textContent);
@@ -172,6 +181,7 @@ Alpine.data('layar', () => ({
         this.pasangKursor();
         this.jagaLayarMenyala();
         this.pasangMuatUlangTerjadwal();
+        this.pasangPerintahRekam();
 
         setInterval(() => this.periksaPembaruan(), PERIKSA_MS);
         setInterval(() => this.periksaPerintah(), PERINTAH_MS);
@@ -339,6 +349,7 @@ Alpine.data('layar', () => ({
 
         await this.denganTransisi(transisi ? 'polos' : null, async () => {
             this.tayang = berita;
+            this.putaran++;
             this.posisi = indeks;
             this.posisiTerakhir = indeks;
             this.sisipan = this.sisipan === berita.id ? null : this.sisipan;
@@ -600,11 +611,11 @@ Alpine.data('layar', () => ({
 
         if (jenis === 'judul') {
             const lama = Number(this.$refs.judul?.style.getPropertyValue('--judul-ukuran')) || 1.5;
-            const transisi = document.startViewTransition(async () => {
+            const transisi = (this.transisi = document.startViewTransition(async () => {
                 await ubah();
                 const baru = Number(this.$refs.judul?.style.getPropertyValue('--judul-ukuran')) || lama;
                 akar.style.setProperty('--skala-judul', (baru / lama).toFixed(3));
-            });
+            }));
 
             await transisi.updateCallbackDone.catch(() => {});
             return;
@@ -612,7 +623,7 @@ Alpine.data('layar', () => ({
 
         this.transisiPolos++;
         akar.classList.add('vt-polos');
-        const transisi = document.startViewTransition(ubah);
+        const transisi = (this.transisi = document.startViewTransition(ubah));
         transisi.finished
             .catch(() => {})
             .finally(() => {
@@ -825,7 +836,7 @@ Alpine.data('layar', () => ({
         let perintah;
 
         try {
-            perintah = await ambilJson('/api/layar/perintah');
+            perintah = await ambilJson(ALAMAT_PERINTAH);
         } catch {
             return;
         }
@@ -921,6 +932,71 @@ Alpine.data('layar', () => ({
 
         window.addEventListener('error', tandai);
         window.addEventListener('unhandledrejection', tandai);
+    },
+
+    /**
+     * Rekam video dari Beranda admin (hanya di pratinjau, dan hanya dari halaman induk yang seasal). 'siapkan-rekam':
+     * putar ulang dari awal berita pertama dan tahan di sana, lalu jawab 'siap-rekam'. 'mulai-rekam': lepas tahanan
+     * tepat saat perekam mulai, sehingga video selalu dibuka dari awal berita pertama dengan sampul berdurasi penuh.
+     * Perintah siapkan diulang Beranda sampai dijawab, jadi id yang sama hanya dikerjakan sekali.
+     */
+    pasangPerintahRekam() {
+        if (!DI_PRATINJAU) {
+            return;
+        }
+
+        let idTerakhir = null;
+
+        window.addEventListener('message', async (e) => {
+            if (e.origin !== window.location.origin || e.source !== window.parent || !this.siap) {
+                return;
+            }
+
+            const { perintah, id } = e.data ?? {};
+
+            if (perintah === 'siapkan-rekam' && id && id !== idTerakhir) {
+                idTerakhir = id;
+                await this.siapkanRekam();
+                window.parent.postMessage({ perintah: 'siap-rekam', id }, window.location.origin);
+            } else if (perintah === 'mulai-rekam') {
+                this.lepasTahananRekam();
+            }
+        });
+    },
+
+    /** Berita pertama, fase sampul, timer dan bilah kemajuan ditahan di nol, gambarnya sudah siap tampil. */
+    async siapkanRekam() {
+        this.transisi?.skipTransition();
+
+        if (!this.jeda) {
+            this.alihJeda();
+        }
+
+        clearTimeout(this.tahanRekam);
+        this.tahanRekam = setTimeout(() => this.lepasTahananRekam(), TAHAN_REKAM_MS);
+        this.sisipan = null;
+        await this.mulaiBerita(0, false);
+        await this.$nextTick();
+
+        const gambar = [...document.querySelectorAll('.media .latar img, .media .poster img')].filter((img) => img.src);
+        await Promise.race([
+            Promise.allSettled(gambar.map((img) => img.decode())),
+            new Promise((selesai) => setTimeout(selesai, 3000)),
+        ]);
+        await new Promise((selesai) => requestAnimationFrame(() => requestAnimationFrame(selesai)));
+    },
+
+    lepasTahananRekam() {
+        if (!this.tahanRekam) {
+            return;
+        }
+
+        clearTimeout(this.tahanRekam);
+        this.tahanRekam = null;
+
+        if (this.jeda) {
+            this.alihJeda();
+        }
     },
 
     pasangTombol() {

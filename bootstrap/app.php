@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn (): string => route('admin.masuk'));
         $middleware->redirectUsersTo(fn (): string => route('admin.beranda'));
+
+        // Sesi menyimpan sidik kata sandi: setelah kata sandi diganti (form atau admin:buat), sesi dan
+        // "ingat saya" di perangkat lain keluar sendiri. Grup web juga mencakup request Livewire.
+        $middleware->authenticateSessions();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

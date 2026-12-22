@@ -23,11 +23,13 @@ class Pengaturan
     public const PILIHAN_INTERVAL = [5 => '5 menit', 15 => '15 menit', 30 => '30 menit', 60 => '1 jam'];
 
     /**
+     * Nilai bawaan, juga nilai tombol "Reset ke bawaan" di admin.
+     *
      * @var array<string, int|bool|string>
      */
     public const BAWAAN = [
         'jumlah_berita' => 10,
-        'interval_sinkron_menit' => 5,
+        'interval_sinkron_menit' => 15,
         'durasi_sampul_detik' => 8,
         'kecepatan_baca_kpm' => 250,
         'gulir_min_detik' => 20,
@@ -60,6 +62,20 @@ class Pengaturan
         'panel_baris' => 'Jumlah baris panel',
         'tanpa_bezel' => 'Layar tanpa bezel',
         'garis_kalibrasi' => 'Garis kalibrasi',
+    ];
+
+    /**
+     * Menu di halaman Pengaturan admin (slug => kunci). Tombol "Reset ke bawaan" mengembalikan kunci satu menu.
+     *
+     * @var array<string, list<string>>
+     */
+    public const KELOMPOK = [
+        'pemutaran' => [
+            'jumlah_berita', 'durasi_sampul_detik', 'kecepatan_baca_kpm', 'gulir_min_detik', 'gulir_maks_detik',
+            'ganti_foto_detik',
+        ],
+        'penarikan' => ['interval_sinkron_menit', 'api_utama', 'api_cadangan'],
+        'layar' => ['panel_kolom', 'panel_baris', 'tanpa_bezel', 'garis_kalibrasi'],
     ];
 
     /**

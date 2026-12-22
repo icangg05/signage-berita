@@ -43,7 +43,7 @@ Satu-satunya tampilan berita Pemkot yang dirancang untuk video wall Command Cent
 - Jam di pita kepala menampilkan detik dengan animasi pergantian angka. Revisi pengguna.
 - Kursor mouse tampil saat dipakai dan hilang sendiri setelah beberapa detik diam. Revisi pengguna.
 - Bawaan **10 berita** diputar; semua pengaturan lewat **panel admin**, bukan `.env`. Keputusan pengguna.
-- Sinkron berkala dari API (bawaan tiap 5 menit, diatur di admin); layar mengambil perubahan tanpa reload.
+- Sinkron berkala dari API (bawaan tiap 15 menit, diatur di admin); layar mengambil perubahan tanpa reload.
 - Tidak ada interaksi sentuh. Keyboard operator: → berikut, ← sebelumnya, spasi jeda, G garis kalibrasi.
 - Teks tidak boleh terpotong garis bezel antarpanel.
 

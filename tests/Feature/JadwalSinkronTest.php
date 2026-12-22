@@ -62,8 +62,9 @@ class JadwalSinkronTest extends TestCase
     public function test_penarikan_hanya_tepat_di_titik_jam_dinding_wita(int $menit, string $jam, bool $menarik): void
     {
         app(Pengaturan::class)->simpan(['interval_sinkron_menit' => $menit]);
-        SinkronLog::create(['mulai_at' => now()->subDay(), 'status' => SinkronLog::BERHASIL]);
+        // Catatan lama dibuat sesudah jam dipindah, supaya selalu "kemarin" dari waktu uji, apa pun tanggal hari ini.
         $this->travelTo(Carbon::parse("2026-12-22 {$jam}:00", JadwalSinkron::ZONA));
+        SinkronLog::create(['mulai_at' => now()->subDay(), 'status' => SinkronLog::BERHASIL]);
 
         $this->artisan('berita:sinkron')->assertSuccessful();
 

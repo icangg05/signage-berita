@@ -17,7 +17,7 @@ use Livewire\Component;
 
 /**
  * Beranda admin: keadaan penarikan berita, tombol tarik sekarang, tombol muat ulang layar, riwayat penarikan,
- * dan pratinjau layar.
+ * dan pratinjau layar. Kartu koneksi video wall adalah komponen sendiri (StatusVideoWall) yang di-poll lebih sering.
  */
 #[Layout('layouts::admin')]
 #[Title('Beranda')]
@@ -56,7 +56,7 @@ class Beranda extends Component
 
     /**
      * Cadangan bila layar perlu disegarkan: semua layar yang terbuka memuat ulang halaman pada pemeriksaan
-     * berikutnya (paling lama 10 detik). Ditolak bila perintah sebelumnya belum lewat jedanya.
+     * berikutnya (paling lama 5 detik). Ditolak bila perintah sebelumnya belum lewat jedanya.
      */
     public function muatUlangLayar(MuatUlangLayar $muatUlang): void
     {
@@ -67,7 +67,7 @@ class Beranda extends Component
         }
 
         $this->hasilMuatUlang = [true, 'Perintah terkirim pukul '.now()->timezone(JadwalSinkron::ZONA)->format('H.i.s')
-            .' WITA. Semua layar yang terbuka, termasuk pratinjau di bawah, memuat ulang dalam 10 detik.'];
+            .' WITA. Semua layar yang terbuka, termasuk pratinjau di bawah, memuat ulang dalam 5 detik.'];
     }
 
     /**

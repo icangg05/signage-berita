@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Menarik berita terbaru dari API portal berita (format REST WordPress) ke tabel `berita`, lalu menyalin
- * sampul dan foto berita yang akan tayang ke storage lokal, supaya layar tetap utuh saat internet putus.
+ * sampul dan foto semua berita tersimpan ke storage lokal, supaya layar tetap utuh saat internet putus.
  *
  * Bila API utama gagal, API cadangan dicoba (relay yang membungkus daftar berita di `data`). Bila keduanya
  * gagal, data lama tidak disentuh; layar terus memutar salinan terakhir.
@@ -308,13 +308,15 @@ class SinkronBerita
     }
 
     /**
-     * Mengunduh sampul dan foto yang belum ada salinannya, hanya untuk berita yang akan tayang.
+     * Mengunduh sampul dan foto yang belum ada salinannya untuk semua berita tersimpan, termasuk yang antre dan
+     * disembunyikan: berita yang naik ke layar karena berita lain disembunyikan (atau dibuka lagi) langsung punya
+     * salinan, walau internet sedang putus. Berita yang sedang tayang diunduh lebih dulu.
      * Mengembalikan jumlah gambar yang gagal diunduh.
      */
     private function salinGambar(): int
     {
         $disk = Storage::disk('public');
-        $berita = Berita::query()->tayang()->limit($this->pengaturan->ambil('jumlah_berita'))->get();
+        $berita = Berita::query()->orderByDesc('tampil')->orderByDesc('terbit_at')->orderByDesc('id')->get();
 
         /** @var array<string, array{berita: Berita, indeks: int|null, url: string, jalur: string}> $tugas */
         $tugas = [];

@@ -6,6 +6,7 @@ use App\Models\Berita;
 use App\Models\SinkronLog;
 use App\Support\MuatUlangLayar;
 use App\Support\Pengaturan;
+use App\Support\StatusLayar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -100,6 +101,34 @@ class LayarApiTest extends TestCase
         $this->getJson('/api/layar/perintah')->assertExactJson(['muat_ulang' => '2026-12-22T02:42:10.000000+00:00']);
         $this->getJson('/api/layar')->assertJsonPath('muat_ulang', '2026-12-22T02:42:10.000000+00:00');
         $this->getJson('/api/layar/versi')->assertJsonPath('versi', $awal);
+    }
+
+    public function test_perintah_mencatat_layar_yang_terhubung(): void
+    {
+        $this->travelTo('2026-12-22 02:42:10');
+
+        $this->getJson('/api/layar/perintah', ['REMOTE_ADDR' => '192.168.1.20'])->assertOk();
+
+        $daftar = app(StatusLayar::class)->daftar();
+        $this->assertCount(1, $daftar);
+        $this->assertSame('192.168.1.20', $daftar[0]['ip']);
+        $this->assertSame('2026-12-22 02:42:10', $daftar[0]['terakhir']->utc()->format('Y-m-d H:i:s'));
+        $this->assertTrue($daftar[0]['terhubung']);
+    }
+
+    public function test_pratinjau_admin_tidak_dihitung_sebagai_layar(): void
+    {
+        $this->getJson('/api/layar/perintah?pratinjau=1')->assertOk()->assertJsonStructure(['muat_ulang']);
+
+        $this->assertSame([], app(StatusLayar::class)->daftar());
+    }
+
+    public function test_layar_dianggap_terputus_setelah_lewat_batas(): void
+    {
+        $this->getJson('/api/layar/perintah')->assertOk();
+        $this->travel(StatusLayar::BATAS_DETIK + 1)->seconds();
+
+        $this->assertFalse(app(StatusLayar::class)->daftar()[0]['terhubung']);
     }
 
     public function test_halaman_layar_tidak_disimpan_peramban_dan_membawa_token_muat_ulang(): void

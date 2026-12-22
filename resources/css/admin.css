@@ -86,3 +86,26 @@
 [x-cloak] {
   display: none !important;
 }
+
+/*
+  Popover kecil (atribut popover HTML) yang menempel di bawah tombol pemicunya lewat anchor positioning, dan pindah ke
+  atas atau ke kiri bila ruangnya kurang. Peramban tanpa anchor positioning tetap menampilkannya, di tengah layar.
+*/
+@supports (position-area: bottom) {
+  .popover-jangkar {
+    inset: auto;
+    margin: 0.375rem 0 0;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+/*
+  Selama merekam pratinjau, kursor disembunyikan di seluruh halaman: Chrome menggambar kursor ke dalam tangkapan tab,
+  dan kursor yang berada tepat di luar kotak pratinjau pun ujungnya bisa masuk ke video. Aturan ini sengaja di luar
+  @layer supaya mengalahkan kelas kursor Tailwind (misalnya cursor-wait pada tombol yang dinonaktifkan).
+*/
+html.merekam-pratinjau,
+html.merekam-pratinjau * {
+  cursor: none;
+}

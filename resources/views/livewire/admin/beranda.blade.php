@@ -36,7 +36,7 @@
         ])>{{ $hasilMuatUlang[1] }}</p>
     @endif
 
-    <dl class="grid gap-4 sm:grid-cols-3">
+    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="kartu p-5">
             <dt class="text-sm font-semibold text-redup">Berita di layar</dt>
             <dd class="mt-1 text-xl font-bold tabular-nums text-kota">{{ $jumlahTayang }} dari {{ $jumlahBerita }} berita</dd>
@@ -70,6 +70,8 @@
                 @endif
             </dd>
         </div>
+
+        <livewire:admin.status-video-wall />
     </dl>
 
     {{-- rekamPratinjau (resources/js/admin.js) merekam kotak pratinjau menjadi MP4; bagiannya wire:ignore agar tidak tersentuh poll. --}}
@@ -85,10 +87,20 @@
                 @endif
             </div>
             <div wire:ignore class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {{-- Pilihan sama dengan DURASI_MIN–DURASI_MAKS di resources/js/admin.js; diingat per peramban. --}}
+                <label class="inline-flex items-center gap-2 text-sm font-semibold text-redup">
+                    Durasi
+                    <select x-model.number="durasi" x-bind:disabled="!didukung || sibuk" class="isian w-auto py-1.5 text-sm">
+                        @foreach ([20, 30, 40, 50, 60] as $detik)
+                            <option value="{{ $detik }}">{{ $detik }} detik</option>
+                        @endforeach
+                    </select>
+                </label>
                 <button type="button" class="tombol-kedua py-1.5 text-sm" x-on:click="rekam" x-bind:disabled="!didukung || sibuk"
                     aria-describedby="pesan-rekam">
-                    <span x-show="keadaan === 'siap'">Rekam video 20 detik</span>
+                    <span x-show="keadaan === 'siap'" x-text="`Rekam video ${durasi} detik`">Rekam video 20 detik</span>
                     <span x-show="keadaan === 'izin'" x-cloak>Pilih "Tab ini" di dialog…</span>
+                    <span x-show="keadaan === 'menyiapkan'" x-cloak>Memutar ulang dari berita pertama…</span>
                     <span x-show="keadaan === 'merekam'" x-cloak class="inline-flex items-center gap-2 tabular-nums">
                         <span class="size-2 rounded-full bg-gagal motion-safe:animate-pulse" aria-hidden="true"></span>
                         Merekam… <span x-text="sisa"></span> detik

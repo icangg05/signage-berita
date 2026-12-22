@@ -7,9 +7,11 @@ use App\Livewire\Admin\DaftarBerita;
 use App\Livewire\Admin\GantiSandi;
 use App\Livewire\Admin\Masuk;
 use App\Livewire\Admin\Pengaturan as HalamanPengaturan;
+use App\Livewire\Admin\StatusVideoWall;
 use App\Models\Berita;
 use App\Models\User;
 use App\Support\Pengaturan;
+use App\Support\StatusLayar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -120,6 +122,7 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         Livewire::test(HalamanPengaturan::class)
+            ->set('bagian', 'penarikan')
             ->assertSeeHtml('<option value="60"')
             ->set('isian.interval_sinkron_menit', '10')
             ->call('simpan')
@@ -129,6 +132,80 @@ class AdminTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame(30, app(Pengaturan::class)->ambil('interval_sinkron_menit'));
+    }
+
+    public function test_pengaturan_dibagi_menjadi_menu(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $halaman = Livewire::test(HalamanPengaturan::class)
+            ->assertSet('bagian', 'pemutaran')
+            ->assertSee(['Pemutaran', 'Penarikan berita', 'Layar', 'Jumlah berita'])
+            ->assertDontSee('Jumlah kolom panel')
+            ->set('bagian', 'layar')
+            ->assertSee('Jumlah kolom panel')
+            ->assertDontSee('Kecepatan baca');
+
+        $halaman->set('bagian', 'tidak-ada')->assertSet('bagian', 'pemutaran');
+        Livewire::withQueryParams(['menu' => 'tidak-ada'])->test(HalamanPengaturan::class)->assertSet('bagian', 'pemutaran');
+        Livewire::withQueryParams(['menu' => 'penarikan'])->test(HalamanPengaturan::class)->assertSee('Alamat API utama');
+    }
+
+    public function test_reset_mengisi_satu_menu_dengan_nilai_bawaan_tanpa_langsung_menyimpan(): void
+    {
+        $this->actingAs(User::factory()->create());
+        app(Pengaturan::class)->simpan(['jumlah_berita' => 5, 'durasi_sampul_detik' => 12, 'panel_kolom' => 3]);
+
+        $halaman = Livewire::test(HalamanPengaturan::class)
+            ->call('aturUlang', 'pemutaran')
+            ->assertSet('isian.jumlah_berita', 10)
+            ->assertSet('isian.durasi_sampul_detik', 8)
+            ->assertSet('isian.panel_kolom', 3)
+            ->assertSee('Menu Pemutaran kembali ke nilai bawaan');
+
+        $this->assertSame(5, app(Pengaturan::class)->semua()['jumlah_berita']);
+
+        $halaman->call('simpan')->assertHasNoErrors()->assertSet('direset', null);
+
+        $tersimpan = Livewire::test(HalamanPengaturan::class)->get('isian');
+        $this->assertSame(10, $tersimpan['jumlah_berita']);
+        $this->assertSame(8, $tersimpan['durasi_sampul_detik']);
+        $this->assertSame(3, $tersimpan['panel_kolom']);
+    }
+
+    public function test_reset_penarikan_memakai_api_bawaan_tanpa_cek_koneksi(): void
+    {
+        $this->actingAs(User::factory()->create());
+        app(Pengaturan::class)->simpan(['api_utama' => 'https://relay.test/berita', 'interval_sinkron_menit' => 60]);
+
+        Livewire::test(HalamanPengaturan::class)
+            ->call('aturUlang', 'penarikan')
+            ->assertSet('bagian', 'penarikan')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $this->assertSame(Pengaturan::API_BAWAAN, app(Pengaturan::class)->semua()['api_utama']);
+        $this->assertSame(15, app(Pengaturan::class)->semua()['interval_sinkron_menit']);
+    }
+
+    public function test_reset_menu_yang_tidak_dikenal_ditolak(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(HalamanPengaturan::class)->call('aturUlang', 'tidak-ada')->assertStatus(404);
+    }
+
+    public function test_simpan_yang_gagal_membuka_menu_berisi_isian_salah(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(HalamanPengaturan::class)
+            ->set('bagian', 'layar')
+            ->set('isian.jumlah_berita', 0)
+            ->call('simpan')
+            ->assertHasErrors(['isian.jumlah_berita' => 'min'])
+            ->assertSet('bagian', 'pemutaran')
+            ->assertSee('ada isian yang salah');
     }
 
     public function test_pengaturan_tersimpan_dan_sampai_ke_data_layar(): void
@@ -213,6 +290,66 @@ class AdminTest extends TestCase
         $this->assertSame(2, Berita::query()->count());
     }
 
+    public function test_beranda_memuat_kartu_video_wall_yang_dipoll_sendiri(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('admin.beranda'))->assertOk()->assertSeeLivewire(StatusVideoWall::class);
+
+        Livewire::test(StatusVideoWall::class)->assertSeeHtml('wire:poll.5s');
+    }
+
+    public function test_kartu_video_wall_menampilkan_koneksi_layar(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->travelTo('2026-12-22 02:42:10');
+
+        Livewire::test(StatusVideoWall::class)->assertSee('Belum pernah terhubung');
+
+        app(StatusLayar::class)->catat('192.168.1.20');
+
+        $kartu = Livewire::test(StatusVideoWall::class)
+            ->assertSee('Terhubung')
+            ->assertSee('1 layar')
+            ->assertSee('Dari alamat 192.168.1.20.')
+            ->assertDontSee('yang lalu')
+            ->assertDontSee('Terputus');
+
+        $this->travel(2)->minutes();
+
+        $kartu->call('$refresh')
+            ->assertSee('Terputus')
+            ->assertSee('10.42 WITA')
+            ->assertDontSee('layar</span>', false)
+            ->assertSee('Terakhir terhubung dari alamat 192.168.1.20.')
+            ->assertDontSee('yang lalu');
+    }
+
+    public function test_kartu_video_wall_menulis_dua_alamat_dan_sisanya_di_popover(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $statusLayar = app(StatusLayar::class);
+
+        $statusLayar->catat('192.168.1.20');
+        $statusLayar->catat('192.168.1.9');
+
+        Livewire::test(StatusVideoWall::class)
+            ->assertSee('2 layar')
+            ->assertSee('Dari alamat 192.168.1.9, 192.168.1.20.')
+            ->assertDontSee('lainnya')
+            ->assertDontSeeHtml('popover');
+
+        $statusLayar->catat('192.168.1.31');
+        $statusLayar->catat('192.168.1.10');
+
+        Livewire::test(StatusVideoWall::class)
+            ->assertSee('4 layar')
+            ->assertSee('Dari alamat 192.168.1.9, 192.168.1.10, dan')
+            ->assertSee('2 lainnya</button>.', false)
+            ->assertSeeHtml('popovertarget="alamat-layar"')
+            ->assertSeeInOrder(['Semua layar terhubung (4)', '192.168.1.9', '192.168.1.10', '192.168.1.20', '192.168.1.31']);
+    }
+
     public function test_tombol_muat_ulang_layar_mengirim_perintah_ke_layar(): void
     {
         $this->actingAs(User::factory()->create());
@@ -223,7 +360,7 @@ class AdminTest extends TestCase
             ->call('muatUlangLayar')
             ->assertSet('hasilMuatUlang.0', true)
             ->assertSee('Perintah terkirim pukul 10.42.10 WITA')
-            ->assertSee('memuat ulang dalam 10 detik')
+            ->assertSee('memuat ulang dalam 5 detik')
             ->assertSee('Muat ulang terakhir diminta')
             ->assertSee('10.42.10 WITA');
 
@@ -286,7 +423,10 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('x-data="rekamPratinjau"', false)
             ->assertSee('id="bingkai-pratinjau"', false)
-            ->assertSee('Rekam video 20 detik');
+            ->assertSee('Rekam video 20 detik')
+            ->assertSee('x-model.number="durasi"', false)
+            ->assertSee('<option value="20">20 detik</option>', false)
+            ->assertSee('<option value="60">60 detik</option>', false);
     }
 
     public function test_mengganti_kata_sandi(): void
@@ -296,8 +436,8 @@ class AdminTest extends TestCase
 
         Livewire::test(GantiSandi::class)
             ->set('sandiLama', 'keliru')
-            ->set('sandiBaru', 'sandi-baru-456')
-            ->set('ulangiSandi', 'sandi-baru-456')
+            ->set('sandiBaru', 'Sandi-Baru-456')
+            ->set('ulangiSandi', 'Sandi-Baru-456')
             ->call('simpan')
             ->assertHasErrors(['sandiLama' => 'current_password'])
             ->set('sandiLama', 'sandi-lama-123')
@@ -305,6 +445,50 @@ class AdminTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('berhasil', true);
 
-        $this->assertTrue(Hash::check('sandi-baru-456', $admin->fresh()->password));
+        $this->assertTrue(Hash::check('Sandi-Baru-456', $admin->fresh()->password));
+    }
+
+    public function test_sesi_lama_keluar_setelah_kata_sandi_diganti(): void
+    {
+        $admin = User::factory()->create(['username' => 'admin', 'password' => 'Sandi-Lama-1']);
+
+        // Request pertama menyimpan sidik kata sandi lama di sesi.
+        $this->actingAs($admin)->get(route('admin.beranda'))->assertOk();
+
+        $this->artisan('admin:buat', ['--sandi' => 'Sandi-Baru-2'])->assertSuccessful();
+        $admin->refresh();
+
+        $this->get(route('admin.beranda'))->assertRedirect(route('admin.masuk'));
+        $this->assertGuest();
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function sandiBaruLemah(): array
+    {
+        return [
+            'kurang dari 8 karakter' => ['Sandi-1', 'Kata sandi baru paling sedikit 8 karakter.'],
+            'tanpa huruf kapital' => ['sandi-baru-456', 'Kata sandi baru harus memuat huruf kapital dan huruf kecil.'],
+            'tanpa huruf kecil' => ['SANDI-BARU-456', 'Kata sandi baru harus memuat huruf kapital dan huruf kecil.'],
+            'tanpa simbol' => ['SandiBaru456', 'Kata sandi baru harus memuat paling sedikit satu simbol.'],
+        ];
+    }
+
+    #[DataProvider('sandiBaruLemah')]
+    public function test_kata_sandi_baru_wajib_memenuhi_syarat_keamanan(string $sandiBaru, string $pesan): void
+    {
+        $admin = User::factory()->create(['password' => 'sandi-lama-123']);
+        $this->actingAs($admin);
+
+        Livewire::test(GantiSandi::class)
+            ->set('sandiLama', 'sandi-lama-123')
+            ->set('sandiBaru', $sandiBaru)
+            ->set('ulangiSandi', $sandiBaru)
+            ->call('simpan')
+            ->assertHasErrors(['sandiBaru' => $pesan])
+            ->assertSet('berhasil', false);
+
+        $this->assertTrue(Hash::check('sandi-lama-123', $admin->fresh()->password));
     }
 }

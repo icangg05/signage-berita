@@ -5,16 +5,19 @@ namespace App\Livewire\Admin;
 use App\Support\Pengaturan as PengaturanLayar;
 use App\Support\SinkronBerita;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use RuntimeException;
 
 /**
- * Pengaturan pemutaran, penarikan, dan susunan panel layar. Disimpan di tabel `pengaturan` (bukan .env);
- * layar mengambil perubahan dalam 30 detik tanpa dimuat ulang.
+ * Pengaturan pemutaran, penarikan, dan susunan panel layar, dibagi menjadi menu (PengaturanLayar::KELOMPOK).
+ * Disimpan di tabel `pengaturan` (bukan .env); layar mengambil perubahan dalam 30 detik tanpa dimuat ulang.
+ * "Simpan pengaturan" menyimpan isian semua menu sekaligus.
  *
  * Alamat API baru hanya tersimpan setelah lulus "Cek koneksi", supaya salah ketik tidak menghentikan penarikan.
  */
@@ -26,6 +29,14 @@ class Pengaturan extends Component
 
     /** @var array<string, int|bool|string|null> */
     public array $isian = [];
+
+    /** Menu yang sedang dibuka: salah satu kunci PengaturanLayar::KELOMPOK. */
+    #[Url(as: 'menu', except: 'pemutaran')]
+    public string $bagian = 'pemutaran';
+
+    /** Menu yang baru dikembalikan ke bawaan dan belum disimpan. */
+    #[Locked]
+    public ?string $direset = null;
 
     /**
      * Alamat API yang lulus "Cek koneksi" selama halaman ini terbuka.
@@ -49,6 +60,12 @@ class Pengaturan extends Component
     public function mount(PengaturanLayar $pengaturan): void
     {
         $this->isian = $pengaturan->semua();
+        $this->rapikanBagian();
+    }
+
+    public function updatedBagian(): void
+    {
+        $this->rapikanBagian();
     }
 
     public function updatedIsian(mixed $nilai, string $kunci): void
@@ -84,9 +101,39 @@ class Pengaturan extends Component
         }
     }
 
+    /**
+     * Mengisi isian satu menu dengan nilai bawaan. Belum tersimpan sampai "Simpan pengaturan" ditekan.
+     */
+    public function aturUlang(string $bagian): void
+    {
+        abort_unless(array_key_exists($bagian, PengaturanLayar::KELOMPOK), 404);
+
+        foreach (PengaturanLayar::KELOMPOK[$bagian] as $kunci) {
+            $this->isian[$kunci] = PengaturanLayar::BAWAAN[$kunci];
+            unset($this->hasilCek[$kunci]);
+            $this->resetErrorBag("isian.{$kunci}");
+        }
+
+        // Alamat API bawaan adalah portal berita resmi, jadi boleh disimpan tanpa "Cek koneksi".
+        if (in_array('api_utama', PengaturanLayar::KELOMPOK[$bagian], true)) {
+            $this->apiTercek[] = PengaturanLayar::API_BAWAAN;
+        }
+
+        $this->bagian = $bagian;
+        $this->direset = $bagian;
+        $this->disimpanPada = null;
+    }
+
     public function simpan(PengaturanLayar $pengaturan): void
     {
-        $data = $this->validate($this->aturan(), PengaturanLayar::pesanValidasi(), $this->namaIsian())['isian'];
+        try {
+            $data = $this->validate($this->aturan(), PengaturanLayar::pesanValidasi(), $this->namaIsian())['isian'];
+        } catch (ValidationException $galat) {
+            $this->bukaBagianBergalat(array_keys($galat->errors()));
+
+            throw $galat;
+        }
+
         $lama = $pengaturan->semua();
 
         foreach (self::KUNCI_API as $kunci) {
@@ -98,11 +145,14 @@ class Pengaturan extends Component
         }
 
         if ($this->getErrorBag()->isNotEmpty()) {
+            $this->bukaBagianBergalat($this->getErrorBag()->keys());
+
             return;
         }
 
         $pengaturan->simpan($data);
         $this->isian = $pengaturan->semua();
+        $this->direset = null;
         $this->disimpanPada = now()->timezone('Asia/Makassar')->format('H.i');
     }
 
@@ -111,6 +161,37 @@ class Pengaturan extends Component
         return view('livewire.admin.pengaturan', [
             'label' => PengaturanLayar::LABEL,
         ]);
+    }
+
+    /**
+     * Menu yang tidak dikenal (misalnya dari alamat yang disunting) kembali ke menu pertama.
+     */
+    private function rapikanBagian(): void
+    {
+        if (! array_key_exists($this->bagian, PengaturanLayar::KELOMPOK)) {
+            $this->bagian = array_key_first(PengaturanLayar::KELOMPOK);
+        }
+    }
+
+    /**
+     * Bila menu yang terbuka tidak punya isian yang salah, buka menu pertama yang punya, supaya pesan galatnya
+     * terlihat.
+     *
+     * @param  list<string>  $kunciGalat  nama isian bergalat, misalnya `isian.jumlah_berita`
+     */
+    private function bukaBagianBergalat(array $kunciGalat): void
+    {
+        $bergalat = array_keys(array_filter(
+            PengaturanLayar::KELOMPOK,
+            fn (array $kunci): bool => array_intersect(
+                array_map(fn (string $satu): string => "isian.{$satu}", $kunci),
+                $kunciGalat,
+            ) !== [],
+        ));
+
+        if ($bergalat !== [] && ! in_array($this->bagian, $bergalat, true)) {
+            $this->bagian = $bergalat[0];
+        }
     }
 
     /**

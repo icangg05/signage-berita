@@ -74,7 +74,7 @@
             </div>
             <div class="kemajuan">
                 <div class="segmen-daftar">
-                    <template x-for="(s, i) in segmen" :key="`${tayang?.id}-${i}-${s.detik}`">
+                    <template x-for="(s, i) in segmen" :key="`${tayang?.id}-${putaran}-${i}-${s.detik}`">
                         <div
                             class="segmen"
                             :class="{ sampul: i === 0, selesai: i < langkah, berjalan: i === langkah }"

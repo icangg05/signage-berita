@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Perintah "muat ulang layar" dari panel admin, cadangan bila tayangan perlu disegarkan tanpa ke PC wall.
  *
- * Perintah disimpan sebagai token (waktu permintaan) di tabel pengaturan. Layar membaca token ini setiap 10 detik
+ * Perintah disimpan sebagai token (waktu permintaan) di tabel pengaturan. Layar membaca token ini setiap 5 detik
  * lewat /api/layar/perintah; bila berbeda dari token saat halaman dibuka, layar langsung memuat ulang halaman.
  * Kunci ini sengaja di luar Pengaturan::BAWAAN supaya tidak muncul di form dan tidak mengubah `versi`.
  *

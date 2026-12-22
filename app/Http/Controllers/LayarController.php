@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Support\DataLayar;
 use App\Support\MuatUlangLayar;
+use App\Support\StatusLayar;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -33,9 +35,14 @@ class LayarController extends Controller
 
     /**
      * Perintah dari admin, diperiksa layar lebih sering daripada data. Sengaja hanya membaca satu baris.
+     * Sekaligus menjadi tanda layar masih terhubung, kecuali panggilan dari pratinjau di Beranda admin.
      */
-    public function perintah(MuatUlangLayar $muatUlang): JsonResponse
+    public function perintah(Request $request, MuatUlangLayar $muatUlang, StatusLayar $status): JsonResponse
     {
+        if (! $request->boolean('pratinjau')) {
+            $status->catat((string) $request->ip());
+        }
+
         return response()->json(['muat_ulang' => $muatUlang->token()])->header('Cache-Control', 'no-store');
     }
 }

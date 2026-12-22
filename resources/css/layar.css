@@ -183,13 +183,25 @@ body {
 
 /* ---------- Media (kiri): poster saat sampul, foto dokumentasi saat baca ---------- */
 
+/*
+  Pergantian gambar rata (pelan di awal dan akhir), supaya terasa tenang dari kursi rapat tanpa terasa lamban.
+  Sengaja satu jenis transisi saja (pudar), bukan acak: gerak yang berubah-ubah menarik mata dari isi berita.
+  Durasi:
+  --pudar-foto untuk antarfoto dokumentasi, --pudar-poster untuk poster dan latar saat sampul berganti ke baca.
+  isolation: z-index foto aktif hanya berlaku di dalam kotak media, tidak menutupi pita kepala.
+*/
 .media {
+  --pudar-foto: 1100ms;
+  --pudar-poster: 900ms;
+  --kurva-pudar: cubic-bezier(0.45, 0, 0.55, 1);
+
   position: absolute;
   left: 0;
   top: var(--kepala);
   width: var(--foto-w);
   bottom: var(--kaki);
   overflow: hidden;
+  isolation: isolate;
   background: var(--color-kota-tekan);
   view-transition-name: media;
 }
@@ -197,7 +209,7 @@ body {
 .media .latar {
   position: absolute;
   inset: 0;
-  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--pudar-poster) var(--kurva-pudar);
 }
 
 .media .latar img {
@@ -217,11 +229,16 @@ body {
   mix-blend-mode: color;
 }
 
+/*
+  Vinyet: tepi gelap di atas semua gambar (latar, foto, poster). z-index 2 menaruhnya di atas foto aktif (z-index 1),
+  jadi vinyet tetap diam selama gambar berganti. Bila vinyet setingkat foto, foto yang sedang keluar mendadak jatuh
+  ke bawahnya dan tepi gelap muncul tiba-tiba di tengah transisi.
+*/
 .media .latar::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   background: radial-gradient(ellipse at center, transparent 35%, rgb(11 28 47 / 0.7) 100%);
 }
 
@@ -231,7 +248,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--pudar-poster) var(--kurva-pudar);
 }
 
 .media .poster img {
@@ -244,6 +261,10 @@ body {
   box-shadow: 0 calc(var(--L) * 0.35) calc(var(--L) * 1.4) calc(var(--L) * -0.15) rgb(0 0 0 / 0.6);
 }
 
+/*
+  Crossfade menutup: foto baru memudar masuk di atas foto lama, dan foto lama baru disembunyikan setelah tertutup
+  penuh. Bila keduanya memudar bersamaan, gambar meredup ke navy di tengah transisi.
+*/
 .media .foto {
   position: absolute;
   inset: 0;
@@ -251,11 +272,18 @@ body {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0s linear var(--pudar-foto);
 }
 
 .media .foto.aktif {
+  z-index: 1;
   opacity: 1;
+  transition: opacity var(--pudar-foto) var(--kurva-pudar);
+}
+
+/* Kembali ke sampul (tombol ←): foto memudar biasa bersama poster, tidak menunggu ditutup foto lain. */
+.fase-sampul .media .foto {
+  transition: opacity var(--pudar-poster) var(--kurva-pudar);
 }
 
 .media .cadangan {
@@ -847,6 +875,8 @@ body {
   }
 
   .media .foto,
+  .media .foto.aktif,
+  .fase-sampul .media .foto,
   .media .poster,
   .media .latar,
   .dek {

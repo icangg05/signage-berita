@@ -16,7 +16,7 @@ Semuanya berjalan lewat Docker Compose, jadi PHP dan Node tidak perlu dipasang d
 
 ```bash
 cp .env.example .env
-#   APP_ENV=production, APP_DEBUG=false, APP_URL=http://<alamat-server>:8010
+#   APP_ENV=production, APP_DEBUG=false, APP_URL=http://<alamat-server>:8010, LOG_STACK=daily, LOG_LEVEL=warning
 
 docker compose build
 docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show
@@ -26,9 +26,13 @@ docker compose up -d
 docker compose exec -u www-data app php artisan admin:buat
 ```
 
-`admin:buat` tanpa argumen membuat akun dengan nama pengguna `admin` dan kata sandi acak 16 huruf dan angka. Kata
-sandi itu hanya ditampilkan sekali di terminal, jadi catat saat itu juga. Masuk ke panel admin cukup dengan nama
-pengguna dan kata sandi. Setelah 3 kali salah, formulir masuk dikunci 60 detik.
+`admin:buat` tanpa argumen membuat akun dengan nama pengguna `admin` dan kata sandi acak 16 karakter (huruf kapital,
+huruf kecil, angka, dan simbol). Kata sandi itu hanya ditampilkan sekali di terminal, jadi catat saat itu juga. Masuk
+ke panel admin cukup dengan nama pengguna dan kata sandi. Setelah 3 kali salah, formulir masuk dikunci 60 detik.
+
+Kata sandi, baik dari `--sandi` maupun dari halaman **Kata sandi** di admin, paling sedikit 8 karakter dan memuat
+huruf kapital, huruf kecil, serta simbol. Setelah kata sandi diganti, sesi di perangkat lain (termasuk "ingat saya")
+otomatis keluar.
 
 Saat pertama kali menyala, kontainer `app` langsung menarik berita di latar belakang. Selama menunggu, layar
 menampilkan "Menyiapkan berita…" lalu mulai sendiri begitu data masuk. Kontainer `scheduler` menjalankan
@@ -45,8 +49,10 @@ Perintah artisan di kontainer selalu dijalankan sebagai `www-data` supaya berkas
 ```bash
 docker compose exec -u www-data app php artisan berita:sinkron --paksa   # tarik sekarang
 docker compose exec -u www-data app php artisan admin:buat               # buat akun admin / buat sandi acak baru
-docker compose exec -u www-data app php artisan admin:buat nama --sandi=…  # akun lain, atau sandi pilihan sendiri
+docker compose exec -u www-data app php artisan admin:buat nama --sandi='…'  # akun lain, atau sandi pilihan sendiri
 ```
+
+Tulis `--sandi` dalam kutip tunggal, karena simbol seperti `$` dan `!` diartikan lain oleh shell.
 
 ## Pengembangan
 
@@ -75,17 +81,21 @@ $C run --rm --entrypoint vendor/bin/pint php     # rapikan kode PHP
 Layar memuat ulang dirinya sendiri setiap hari pukul 06.00 dan 18.00 WITA. Setelah aset diperbarui atau ada galat
 JavaScript, layar juga memuat ulang begitu berita yang sedang tayang selesai. Pemuatan ulang hanya terjadi bila server
 bisa dihubungi, sehingga wall tidak pernah berakhir di halaman galat peramban; bila server sedang tak terjangkau pada
-pukul 06.00 atau 18.00, layar memuat ulang paling lambat 10 detik setelah server kembali menjawab.
+pukul 06.00 atau 18.00, layar memuat ulang paling lambat 5 detik setelah server kembali menjawab.
 
 Bila layar perlu disegarkan tanpa ke PC wall, tekan **Muat ulang layar** di Beranda admin. Semua layar yang terbuka,
-termasuk pratinjau di admin, memuat ulang halaman dalam 10 detik tanpa menunggu berita yang sedang tayang selesai.
+termasuk pratinjau di admin, memuat ulang halaman dalam 5 detik tanpa menunggu berita yang sedang tayang selesai.
 Antarperintah ada jeda 10 detik, berlaku untuk semua admin, supaya wall tidak dimuat ulang beruntun.
 Tombol **Tarik berita sekarang** berjeda 1 menit, juga untuk semua admin dan tetap terkunci walau halaman dibuka ulang.
 
 ### Rekam video pratinjau
 
-Tombol **Rekam video 20 detik** di kartu pratinjau Beranda admin merekam kotak pratinjau menjadi MP4 (±4 MB) lalu
-langsung mengunduhnya, untuk dikirim lewat WhatsApp atau surel. Saat dialog berbagi muncul, pilih **Tab ini**.
+Tombol **Rekam video** di kartu pratinjau Beranda admin merekam kotak pratinjau menjadi MP4 30 fps lalu langsung
+mengunduhnya, untuk dikirim lewat WhatsApp atau surel. Durasinya dipilih di sebelah tombol, 20 sampai 60 detik
+(±4 MB per 20 detik), dan diingat oleh peramban. Saat dialog berbagi muncul, pilih **Tab ini**, lalu biarkan tab tetap
+terbuka di depan sampai perekaman selesai. Selama merekam, kursor disembunyikan di halaman admin supaya tidak ikut
+terekam, dan muncul lagi setelah selesai. Video selalu dibuka dari awal berita pertama: begitu tab dipilih, pratinjau
+kembali ke sampul berita 1 dan perekaman dimulai dari situ.
 
 Perekaman berjalan di peramban, jadi ada syaratnya: Chrome atau Edge versi desktop, dan admin dibuka lewat **HTTPS**
 (atau `http://localhost`). Lewat alamat `http://<server>:8010` biasa, peramban memblokir perekaman layar dan tombolnya
@@ -134,18 +144,22 @@ yang bisa dihubungi server ini. Jawaban relay boleh berupa daftar berita WordPre
 daftar itu di `data` (misalnya `{"ok": true, "data": [...]}`). Alamat baru hanya bisa disimpan setelah tombol
 **Cek koneksi** menunjukkan tersambung.
 
-Bila API utama dan cadangan sama-sama gagal, layar tetap memutar berita terakhir beserta gambarnya, karena gambar sudah
-disalin ke `storage/app/public/berita/`. Admin mencatat penarikan itu sebagai gagal di Beranda.
+Bila API utama dan cadangan sama-sama gagal, layar tetap memutar berita terakhir beserta gambarnya, karena gambar semua
+berita tersimpan, termasuk yang antre, sudah disalin ke `storage/app/public/berita/`. Admin mencatat penarikan itu sebagai gagal di Beranda.
 
 ## Admin
 
-- **Beranda**: status penarikan terakhir dan berikutnya, tombol **Tarik berita sekarang**, pratinjau layar, dan
-  riwayat penarikan.
+- **Beranda**: status penarikan terakhir dan berikutnya, status **Video wall** (terhubung atau tidak, dari panggilan
+  layar ke server tiap 5 detik, dianggap terputus setelah 15 detik tanpa kabar; pratinjau admin tidak dihitung;
+  kartunya memperbarui diri tanpa muat ulang), tombol **Tarik berita sekarang**, pratinjau layar,
+  dan riwayat penarikan.
 - **Berita**: semua berita hasil penarikan, masing-masing dengan sakelar **Tampil di layar**. Berita yang
   disembunyikan tetap tersembunyi walaupun ditarik ulang.
-- **Pengaturan**: jumlah berita (bawaan 10), lama sampul, kecepatan baca (bawaan 250 kata/menit), lama baca paling
-  singkat dan paling lama (bawaan 20 dan 240 detik), jarak ganti foto, jarak penarikan, alamat API, susunan panel, dan
-  garis kalibrasi. Lama gulir isi = jumlah kata ÷ kecepatan baca, dibatasi kedua batas itu.
+- **Pengaturan**: tiga menu. **Pemutaran**: jumlah berita (bawaan 10), lama sampul, kecepatan baca (bawaan
+  250 kata/menit), lama baca paling singkat dan paling lama (bawaan 20 dan 240 detik), dan jarak ganti foto. Lama gulir
+  isi = jumlah kata ÷ kecepatan baca, dibatasi kedua batas itu. **Penarikan berita**: jarak penarikan (bawaan 15 menit)
+  dan alamat API. **Layar**: susunan panel dan garis kalibrasi. Tiap menu punya tombol **Reset ke bawaan** yang mengisi
+  ulang isian menu itu; perubahan baru berlaku setelah **Simpan pengaturan**, yang menyimpan semua menu sekaligus.
 - **Kata sandi**: mengganti kata sandi akun yang sedang masuk.
 
 Semua perubahan sampai ke layar paling lambat 30 detik kemudian, tanpa memuat ulang halaman layar.

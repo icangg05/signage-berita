@@ -15,6 +15,13 @@ x-umum: &umum
     WWW_UID: ${WWW_UID:-1000}
     WWW_GID: ${WWW_GID:-1000}
   restart: unless-stopped
+  # Log akses Apache (layar memanggil server tiap 10 dan 30 detik) masuk log Docker; tanpa batas, log ini
+  # terus membesar selama wall menyala. Paling banyak 3 × 10 MB per kontainer.
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 services:
   app:

@@ -105,6 +105,27 @@ class SinkronBeritaTest extends TestCase
         $this->assertSame($unduhanPertama, $this->jumlahPermintaanGambar());
     }
 
+    public function test_gambar_berita_antre_ikut_disalin(): void
+    {
+        app(Pengaturan::class)->simpan(['jumlah_berita' => 1]);
+        $this->palsukanApi();
+
+        app(SinkronBerita::class)->jalankan();
+
+        $semua = Berita::all();
+        $this->assertCount(2, $semua);
+        $this->assertCount(1, app(DataLayar::class)->lengkap()['berita']);
+
+        foreach ($semua as $berita) {
+            $this->assertNotNull($berita->sampul_lokal, "Sampul berita {$berita->id} belum tersalin.");
+            Storage::disk('public')->assertExists($berita->sampul_lokal);
+
+            foreach ($berita->foto as $foto) {
+                $this->assertNotNull($foto['lokal'], "Foto berita {$berita->id} belum tersalin.");
+            }
+        }
+    }
+
     public function test_berita_yang_keluar_dari_daftar_terbaru_dibuang_beserta_gambarnya(): void
     {
         app(Pengaturan::class)->simpan(['jumlah_berita' => 2]);
